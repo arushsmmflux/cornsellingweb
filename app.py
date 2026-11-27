@@ -21,10 +21,10 @@ db = SQLAlchemy(app)
 # 🛠️ EDITABLE CONFIGURATION
 # ==========================================
 SITE_CONFIG = {
-    'site_name': 'NEXUS PLANS',
-    'site_caption': 'Master High-Income Skills & Curated Masterclasses',
-    'upi_id': 'nexuspayments@oksbi',
-    'upi_name': 'Nexus Digital Store',
+    'site_name': '𝙑𝙄𝙋 𝙇𝙀𝘼𝙆𝙎 𝙃𝙐𝘽 ❤️',
+    'site_caption': 'PURCHASE HIGH QUALITY PORN VIDEOS INSTANT',
+    'upi_id': 'Wizzzy@axl',
+    'upi_name': 'vip leaks',
     'telegram_support': 'https://t.me/NexusSupportBot',
     'telegram_bot_token': '',
     'telegram_chat_id': '',
