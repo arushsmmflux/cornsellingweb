@@ -35,7 +35,7 @@ SITE_CONFIG = {
 MASTER_PLANS = [
     {
         "id": 1,
-        "title": "Ultimate Masterclass Pack 1",
+        "title": "𝗜𝗡𝗦𝗧𝗔𝗚𝗥𝗔𝗠 𝗔𝗟𝗟 𝗩𝗜𝗥𝗔𝗟 🥵🔥",
         "price": 49,
         "videos_count": "50000+",
         "validity": "180 days",
@@ -53,7 +53,7 @@ MASTER_PLANS = [
     },
     {
         "id": 2,
-        "title": "Exclusive Video Bundle 2",
+        "title": "𝗠0𝗠 𝗔𝗡𝗗 𝗦0𝗡 😍❤️",
         "price": 49,
         "videos_count": "45000+",
         "validity": "180 days",
@@ -69,7 +69,7 @@ MASTER_PLANS = [
     },
     {
         "id": 3,
-        "title": "Premium Creator Pack 3",
+        "title": "𝗖𝗛𝗜𝗟𝗗 𝗣@𝗥𝗡 🥵🔥",
         "price": 49,
         "videos_count": "70000+",
         "validity": "180 days",
@@ -87,7 +87,7 @@ MASTER_PLANS = [
     },
     {
         "id": 4,
-        "title": "Pro Video Collection 4",
+        "title": "𝗥!@𝗣𝗘 𝗩𝗜𝗗𝗘𝗢 𝗜𝗡𝗗𝗜𝗔𝗡 👀🔥",
         "price": 69,
         "videos_count": "40000+",
         "validity": "180 days",
@@ -107,7 +107,7 @@ MASTER_PLANS = [
     },
     {
         "id": 5,
-        "title": "Advanced Media Pack 5",
+        "title": "𝗕𝗔𝗔𝗣 𝗕𝗘𝗧𝗜 👅💦",
         "price": 58,
         "videos_count": "30000+",
         "validity": "180 days",
@@ -120,7 +120,7 @@ MASTER_PLANS = [
     },
     {
         "id": 6,
-        "title": "Starter Creators Pack 6",
+        "title": "𝗛𝗢𝗧 𝗕𝗛𝗔𝗕𝗛𝗜 𝗣0𝗥𝗡 👀💦",
         "price": 39,
         "videos_count": "56000+",
         "validity": "180 days",
@@ -137,7 +137,7 @@ MASTER_PLANS = [
     },
     {
         "id": 7,
-        "title": "Mega Creator Bundle 7",
+        "title": "𝗕𝗛𝗔𝗜 𝗕𝗘𝗛𝗔𝗡 🌽🥵",
         "price": 49,
         "videos_count": "67000+",
         "validity": "180 days",
@@ -153,7 +153,7 @@ MASTER_PLANS = [
     },
     {
         "id": 8,
-        "title": "Elite Video Library 8",
+        "title": "𝗚𝗜𝗥𝗟𝗦 𝗪𝗜𝗧𝗛 𝗔𝗡𝗜𝗠@𝗟 💗💦",
         "price": 49,
         "videos_count": "18000+",
         "validity": "180 days",
@@ -166,7 +166,7 @@ MASTER_PLANS = [
     },
     {
         "id": 9,
-        "title": "Super Viral Pack 9",
+        "title": "𝗠𝗜𝗫 𝗚𝗥𝗢𝗨𝗣 1 𝗟𝗔𝗞𝗛 𝗩𝗜𝗗𝗘𝗢𝗦 🎉🔥",
         "price": 69,
         "videos_count": "70000+",
         "validity": "180 days",
@@ -422,7 +422,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <section class="py-10 md:py-14 px-4 text-center">
     <div class="max-w-4xl mx-auto space-y-3">
         <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/40 shadow-inner">
-            <i class="fa-solid fa-bolt text-amber-400"></i> Premium Learning Platform
+            <i class="fa-solid fa-bolt text-amber-400"></i> trusted porn buying web 100%
         </span>
         <h1 class="text-3xl sm:text-4xl md:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-purple-200 to-blue-300 bg-clip-text text-transparent px-2">
             {{ config.site_name }}
