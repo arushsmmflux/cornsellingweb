@@ -36,19 +36,23 @@ DEFAULT_CONFIG = {
 OFFICIAL_UPI_LOGOS = {
     'phonepe': {
         'label': 'PhonePe',
-        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/5/5f/PhonePe_Logo.svg'
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/5/5f/PhonePe_Logo.svg',
+        'fallback_url': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/PhonePe_Logo.svg/240px-PhonePe_Logo.svg.png'
     },
     'gpay': {
         'label': 'Google Pay',
-        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/f/f2/Google_Pay_Logo.svg'
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/f/f2/Google_Pay_Logo.svg',
+        'fallback_url': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/240px-Google_Pay_Logo.svg.png'
     },
     'paytm': {
         'label': 'Paytm',
-        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/2/24/Paytm_Logo_%28standalone%29.svg'
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/2/24/Paytm_Logo_%28standalone%29.svg',
+        'fallback_url': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/240px-Paytm_Logo_%28standalone%29.svg.png'
     },
     'bhim': {
         'label': 'BHIM / Other UPI Apps',
-        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/f/f9/BHIM_logo.svg'
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/f/f9/BHIM_logo.svg',
+        'fallback_url': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/BHIM_logo.svg/240px-BHIM_logo.svg.png'
     }
 }
 
@@ -207,8 +211,8 @@ class Plan(db.Model):
 class UserProfile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     uid = db.Column(db.String(8), unique=True, nullable=False, index=True)
-    display_name = db.Column(db.String(120), nullable=False)
-    avatar_seed = db.Column(db.String(32), nullable=False)
+    display_name = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    avatar_seed = db.Column(db.String(64), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class Order(db.Model):
@@ -270,12 +274,23 @@ def get_config():
 def is_valid_upi_id(upi_str):
     return bool(re.match(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$', (upi_str or '').strip()))
 
+def is_valid_username(uname):
+    return bool(re.match(r'^[a-zA-Z0-9_]{3,24}$', (uname or '').strip()))
+
 def generate_unique_8digit_uid():
     for _ in range(100):
         candidate = str(random.randint(10000000, 99999999))
         if not UserProfile.query.filter_by(uid=candidate).first():
             return candidate
     return str(int(datetime.utcnow().timestamp() * 1000))[-8:]
+
+def generate_unique_user_handle():
+    for _ in range(100):
+        digits = str(random.randint(1000, 999999))
+        candidate = f"user{digits}"
+        if not UserProfile.query.filter_by(display_name=candidate).first():
+            return candidate
+    return f"user{str(int(datetime.utcnow().timestamp() * 1000))[-6:]}"
 
 def get_or_create_user_profile():
     uid = session.get('dockhive_uid')
@@ -284,8 +299,8 @@ def get_or_create_user_profile():
         profile = UserProfile.query.filter_by(uid=uid).first()
     if not profile:
         new_uid = generate_unique_8digit_uid()
-        display_name = random.choice(SAMPLE_NAMES)
-        avatar_seed = f"{display_name.replace(' ', '')}_{new_uid}"
+        display_name = generate_unique_user_handle()
+        avatar_seed = f"{display_name}_{new_uid}"
         profile = UserProfile(uid=new_uid, display_name=display_name, avatar_seed=avatar_seed)
         db.session.add(profile)
         db.session.commit()
@@ -369,13 +384,10 @@ def demo_shorts_page():
         real_likes = DemoLike.query.filter_by(plan_id=p.id).count()
         user_liked = DemoLike.query.filter_by(plan_id=p.id, user_uid=profile.uid).first() is not None
         sample_count = SAMPLE_SHORTS_COUNTS[idx % len(SAMPLE_SHORTS_COUNTS)]
-        short_desc = " ".join((p.description or "").splitlines())[:120]
         shorts_items.append({
             "plan_id": p.id,
             "title": p.title,
             "price": p.price,
-            "validity": p.validity,
-            "short_description": short_desc,
             "video_url": urls[0],
             "sample_count": sample_count,
             "real_likes": real_likes,
@@ -417,6 +429,22 @@ def profile_page():
         total_successful_payments=total_successful_payments,
         active_nav='profile'
     )
+
+@app.route('/api/profile/username', methods=['POST'])
+def update_username():
+    profile = get_or_create_user_profile()
+    data = request.get_json(silent=True) or {}
+    new_name = (data.get('username') or '').strip()
+    if not is_valid_username(new_name):
+        return jsonify({"ok": False, "error": "Username must be 3-24 characters (letters, numbers, or underscore)."}), 400
+    if new_name.lower() == profile.display_name.lower():
+        return jsonify({"ok": True, "username": profile.display_name})
+    taken = UserProfile.query.filter(db.func.lower(UserProfile.display_name) == new_name.lower(), UserProfile.uid != profile.uid).first()
+    if taken:
+        return jsonify({"ok": False, "error": "That username is already taken."}), 409
+    profile.display_name = new_name
+    db.session.commit()
+    return jsonify({"ok": True, "username": profile.display_name})
 
 @app.route('/payment/<int:plan_id>', methods=['GET', 'POST'])
 def payment_page(plan_id):
@@ -670,31 +698,51 @@ BASE_HEAD = """
         .pop-animate { animation: popFadeIn 0.22s ease-out forwards; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-purple-500 selection:text-white">
-    <header class="glass-card sticky top-0 z-40 border-b border-purple-900/60">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+<body class="min-h-screen flex flex-col pb-24 antialiased selection:bg-purple-500 selection:text-white">
+    <header class="glass-card sticky top-0 z-30 border-b border-purple-900/60">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-1.5 min-w-0">
                 <span class="text-xl md:text-2xl font-black bg-gradient-to-r from-purple-400 via-indigo-300 to-blue-400 bg-clip-text text-transparent tracking-tight truncate">{{ config.site_name }}</span>
                 """ + VERIFIED_TICK_SVG + """
             </a>
-            <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full py-1">
-                <a href="/" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'home' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">Home</a>
-                <a href="/plans" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'plans' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">All Plans</a>
-                <a href="/shorts" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'shorts' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">Demo Shorts</a>
-                <a href="/profile" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'profile' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">My Profile</a>
-                <a href="/admin/login" class="btn-bold px-3.5 py-2 text-xs sm:text-sm bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-lg border border-indigo-400/30 flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-lock text-xs"></i> Admin
-                </a>
-            </nav>
+            <a href="/admin/login" class="btn-bold px-3.5 py-2 text-xs sm:text-sm bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-lg border border-indigo-400/30 flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-lock text-xs"></i> Admin
+            </a>
         </div>
     </header>
+
     <main class="flex-grow">{% block content %}{% endblock %}</main>
-    <a href="{{ config.telegram_support }}" target="_blank" aria-label="Telegram Support" class="fixed bottom-5 right-5 z-40 bg-blue-600 hover:bg-blue-500 text-white w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center text-xl md:text-2xl shadow-2xl transition transform hover:scale-105 active:scale-95 border border-blue-400/40">
+
+    {% if active_nav != 'shorts' %}
+    <a href="{{ config.telegram_support }}" target="_blank" aria-label="Telegram Support" class="fixed bottom-20 right-4 sm:right-6 z-30 bg-blue-600 hover:bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-2xl transition transform hover:scale-105 active:scale-95 border border-blue-400/40">
         <i class="fa-brands fa-telegram"></i>
     </a>
-    <footer class="glass-card border-t border-purple-900/60 py-8 mt-16 text-center text-xs md:text-sm text-purple-300/60 px-4">
+    <footer class="glass-card border-t border-purple-900/60 py-6 mt-12 text-center text-xs md:text-sm text-purple-300/60 px-4">
         <p>&copy; 2026 {{ config.site_name }}. All rights reserved.</p>
     </footer>
+    {% endif %}
+
+    <!-- Fixed Bottom Navigation Bar (Flipkart-style Mobile & Desktop) -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-40 glass-card border-t border-purple-500/35 bg-[#0b021a]/95 backdrop-blur-lg">
+        <div class="max-w-3xl mx-auto grid grid-cols-4 px-2 py-1.5">
+            <a href="/" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'home' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-house text-base sm:text-lg mb-0.5"></i>
+                <span class="text-[11px] sm:text-xs leading-tight">Home</span>
+            </a>
+            <a href="/plans" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'plans' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-layer-group text-base sm:text-lg mb-0.5"></i>
+                <span class="text-[11px] sm:text-xs leading-tight">All Plans</span>
+            </a>
+            <a href="/shorts" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'shorts' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-clapperboard text-base sm:text-lg mb-0.5"></i>
+                <span class="text-[11px] sm:text-xs leading-tight">Demo Shorts</span>
+            </a>
+            <a href="/profile" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'profile' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-user text-base sm:text-lg mb-0.5"></i>
+                <span class="text-[11px] sm:text-xs leading-tight">My Profile</span>
+            </a>
+        </div>
+    </nav>
 
     <!-- 18+ Age Verification Popup -->
     <div id="age-gate-backdrop" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
@@ -836,7 +884,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     </div>
 </section>
 
-<section class="max-w-7xl mx-auto px-4 pb-20">
+<section class="max-w-7xl mx-auto px-4 pb-12">
 """ + PLAN_CARD_GRID + """
 </section>
 
@@ -915,7 +963,7 @@ setInterval(checkPopupTimer, 10000);
 """)
 
 ALL_PLANS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
-<section class="max-w-7xl mx-auto px-4 py-10 sm:py-12 pb-20">
+<section class="max-w-7xl mx-auto px-4 py-10 sm:py-12 pb-12">
     <div class="text-center max-w-3xl mx-auto mb-10 space-y-2">
         <h1 class="text-3xl sm:text-4xl font-black text-white">All Active Plans</h1>
         <p class="text-xs sm:text-sm text-purple-200/75">Browse every active plan available in our catalog.</p>
@@ -1039,9 +1087,17 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {% for key, app_info in upi_logos.items() %}
                 <button type="button" onclick="startUpiRedirect('{{ key }}', '{{ app_info.label }}')" class="btn-bold w-full py-3.5 px-4 bg-purple-950/90 hover:bg-purple-900 text-white border border-purple-400/35 flex items-center gap-3 text-left shadow-md">
-                    <span class="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
-                        <img src="{{ app_info.logo_url }}" alt="{{ app_info.label }} logo" loading="eager" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
-                        <span class="hidden text-[10px] font-black text-slate-900">{{ app_info.label[:4] }}</span>
+                    <span class="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img
+                            src="{{ app_info.logo_url }}"
+                            data-fallback="{{ app_info.fallback_url }}"
+                            alt="{{ app_info.label }} logo"
+                            loading="eager"
+                            referrerpolicy="no-referrer"
+                            class="w-full h-full object-contain"
+                            onerror="handleUpiLogoError(this, '{{ app_info.label }}');"
+                        >
+                        <span class="hidden text-[10px] font-black text-slate-900 text-center leading-tight">{{ app_info.label }}</span>
                     </span>
                     <span class="text-xs sm:text-sm font-extrabold">{{ app_info.label }}</span>
                 </button>
@@ -1087,7 +1143,8 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <div id="upi-redirect-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-6 sm:p-7 border border-purple-500/45 text-center space-y-4 shadow-2xl pop-animate">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-white p-2 flex items-center justify-center shadow-lg">
-            <img id="upi-modal-logo-img" src="" alt="UPI App" class="w-full h-full object-contain">
+            <img id="upi-modal-logo-img" src="" data-fallback="" alt="UPI App" referrerpolicy="no-referrer" class="w-full h-full object-contain" onerror="handleUpiLogoError(this, '');">
+            <span id="upi-modal-logo-fallback" class="hidden text-xs font-black text-slate-900">UPI</span>
         </div>
         <h3 id="upi-redirect-title" class="text-lg sm:text-xl font-black text-white">Redirecting to PhonePe...</h3>
 
@@ -1142,6 +1199,22 @@ const PLAN_TITLE_VAL = {{ plan.title | tojson | safe }};
 let upiTimer = null;
 let upiDetectTimer = null;
 
+function handleUpiLogoError(imgEl, label) {
+    const fb = imgEl.getAttribute('data-fallback');
+    if (fb && imgEl.src !== fb && !imgEl.dataset.fbTried) {
+        imgEl.dataset.fbTried = '1';
+        imgEl.src = fb;
+        return;
+    }
+    imgEl.style.display = 'none';
+    const nextSpan = imgEl.nextElementSibling;
+    if (nextSpan) {
+        if (label) nextSpan.textContent = label.split(' ')[0];
+        nextSpan.classList.remove('hidden');
+        nextSpan.style.display = 'inline';
+    }
+}
+
 function buildUpiDeepLink(appKey) {
     const pa = encodeURIComponent(UPI_ID_VAL);
     const pn = encodeURIComponent(UPI_NAME_VAL);
@@ -1166,14 +1239,21 @@ function startUpiRedirect(appKey, appLabel) {
     clearTimeout(upiTimer);
     clearTimeout(upiDetectTimer);
     const meta = UPI_APP_META[appKey] || UPI_APP_META.bhim;
-    document.getElementById('upi-modal-logo-img').src = meta.logo_url;
+    const modalImg = document.getElementById('upi-modal-logo-img');
+    const modalFb = document.getElementById('upi-modal-logo-fallback');
+    modalImg.style.display = 'block';
+    modalImg.dataset.fbTried = '';
+    modalImg.setAttribute('data-fallback', meta.fallback_url || '');
+    modalImg.src = meta.logo_url;
+    modalFb.classList.add('hidden');
+    modalFb.style.display = 'none';
+
     document.getElementById('upi-redirect-title').textContent = `Redirecting to ${appLabel}...`;
     document.getElementById('upi-loading-state').classList.remove('hidden');
     document.getElementById('upi-cancel-wrap').classList.remove('hidden');
     document.getElementById('upi-unavailable-state').classList.add('hidden');
     document.getElementById('upi-redirect-modal').classList.remove('hidden');
 
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     const targetUrl = buildUpiDeepLink(appKey);
 
     upiTimer = setTimeout(() => {
@@ -1192,9 +1272,7 @@ function startUpiRedirect(appKey, appLabel) {
 
         upiDetectTimer = setTimeout(() => {
             document.removeEventListener('visibilitychange', onVisChange);
-            if (!pageLeft && !isMobile) {
-                showNoAppFound();
-            } else if (!pageLeft && isMobile) {
+            if (!pageLeft) {
                 showNoAppFound();
             } else {
                 document.getElementById('upi-redirect-modal').classList.add('hidden');
@@ -1229,130 +1307,163 @@ function showLoadingPopup() {
 """)
 
 SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
-<section class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
-    <div class="text-center mb-6 space-y-1">
-        <h1 class="text-2xl sm:text-3xl font-black text-white">Demo Shorts</h1>
-        <p class="text-xs sm:text-sm text-purple-200/70">Scroll vertically or swipe to watch plan demo videos.</p>
-    </div>
+<style>
+    .reels-viewport {
+        height: calc(100dvh - 118px);
+        overflow-y: scroll;
+        scroll-snap-type: y mandatory;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+        scrollbar-width: none;
+    }
+    .reels-viewport::-webkit-scrollbar { display: none; }
+    .reel-slide {
+        height: 100%;
+        width: 100%;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        transform: translateZ(0);
+        will-change: transform;
+    }
+</style>
 
+<div class="w-full flex justify-center bg-black">
     {% if shorts %}
-    <div id="shorts-feed" class="h-[78vh] max-h-[820px] overflow-y-scroll snap-y snap-mandatory scroll-smooth space-y-6 pr-1">
+    <div id="reels-viewport" class="reels-viewport w-full max-w-[460px] relative">
         {% for item in shorts %}
-        <div data-short-index="{{ loop.index0 }}" class="short-card snap-start h-full w-full flex items-center justify-center transition-opacity duration-300">
-            <div class="glass-card w-full max-w-[430px] h-full rounded-3xl overflow-hidden border border-purple-500/40 relative flex flex-col bg-black shadow-2xl">
-                <!-- Vertical 9:16 Video Container -->
-                <div class="relative flex-grow w-full bg-black flex items-center justify-center overflow-hidden">
-                    <video
-                        data-plan-id="{{ item.plan_id }}"
-                        src="{{ item.video_url }}"
-                        playsinline
-                        loop
-                        controls
-                        controlsList="nodownload"
-                        oncontextmenu="return false;"
-                        preload="metadata"
-                        class="shorts-video w-full h-full object-cover"
-                    ></video>
+        <div class="reel-slide relative flex items-center justify-center bg-black select-none">
+            <video
+                data-plan-id="{{ item.plan_id }}"
+                src="{{ item.video_url }}"
+                playsinline
+                webkit-playsinline
+                loop
+                autoplay
+                muted
+                preload="auto"
+                oncontextmenu="return false;"
+                onclick="togglePlayPause(this)"
+                class="reels-video w-full h-full object-cover will-change-transform"
+            ></video>
 
-                    <!-- Right Action Rail (Like / Unlike + Sample Engagement Label) -->
-                    <div class="absolute right-3 bottom-28 z-20 flex flex-col items-center gap-2 bg-black/55 backdrop-blur-md p-2.5 rounded-2xl border border-purple-500/30">
-                        <button type="button" onclick="toggleShortLike({{ item.plan_id }}, this)" class="btn-bold w-11 h-11 rounded-full flex items-center justify-center text-lg {% if item.user_liked %}bg-pink-600 text-white{% else %}bg-purple-950/90 text-pink-300 border border-pink-400/30{% endif %}" aria-label="Like video">
-                            <i class="fa-solid fa-heart"></i>
-                        </button>
-                        <span class="real-like-count text-xs font-black text-white">{{ item.real_likes }}</span>
-                        <span class="text-[10px] font-bold text-amber-300">{{ item.sample_count }}</span>
-                        <span class="text-[9px] leading-tight text-center text-purple-200/80 max-w-[74px]">Sample / Demo Engagement</span>
-                    </div>
-                </div>
+            <!-- Minimal Right Thumbs-Up Control -->
+            <div class="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-1">
+                <button
+                    type="button"
+                    onclick="event.stopPropagation(); toggleReelLike({{ item.plan_id }}, this);"
+                    aria-label="Thumbs up"
+                    class="w-10 h-10 rounded-full flex items-center justify-center text-base transition-transform active:scale-90 {% if item.user_liked %}bg-purple-600 text-white shadow-lg{% else %}bg-black/65 text-white/90 border border-white/20{% endif %}"
+                >
+                    <i class="fa-solid fa-thumbs-up"></i>
+                </button>
+                <span class="reel-like-count text-[11px] font-extrabold text-white drop-shadow">{{ item.real_likes }}</span>
+                <span class="text-[10px] font-bold text-amber-300 drop-shadow">{{ item.sample_count }}</span>
+            </div>
 
-                <!-- Bottom Overlay Info + Buy Now -->
-                <div class="p-4 sm:p-5 bg-gradient-to-t from-black via-[#0d021f] to-[#13052a] border-t border-purple-500/30 space-y-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <h2 class="text-base sm:text-lg font-black text-white truncate">{{ item.title }}</h2>
-                            <p class="text-xs text-purple-200/75 line-clamp-2 mt-0.5">{{ item.short_description }}</p>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <div class="text-lg font-black text-white">₹{{ item.price }}</div>
-                            <div class="text-[11px] font-bold text-emerald-400">{{ item.validity }}</div>
-                        </div>
-                    </div>
-                    <a href="/payment/{{ item.plan_id }}" class="btn-bold w-full py-3 px-4 shiny-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 border border-purple-400/40">
-                        <i class="fa-solid fa-bolt text-amber-300"></i> BUY NOW (₹{{ item.price }})
-                    </a>
+            <!-- Minimal Bottom Bar: Plan Name, Price & Buy Now -->
+            <div class="absolute inset-x-0 bottom-0 z-20 p-3.5 bg-gradient-to-t from-black/90 via-black/55 to-transparent flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="text-sm sm:text-base font-black text-white truncate drop-shadow">{{ item.title }}</div>
+                    <div class="text-sm font-extrabold text-purple-200 drop-shadow">₹{{ item.price }}</div>
                 </div>
+                <a href="/payment/{{ item.plan_id }}" class="btn-bold px-4 py-2.5 shiny-btn text-white text-xs sm:text-sm shrink-0 shadow-xl border border-purple-400/40">
+                    Buy Now
+                </a>
             </div>
         </div>
         {% endfor %}
     </div>
     {% else %}
-    <div class="glass-card rounded-3xl p-8 text-center border border-purple-500/30">
-        <p class="text-sm text-purple-200/80">No demo videos are configured on active plans yet.</p>
+    <div class="py-20 px-4 text-center text-sm text-purple-200/75">
+        No demo videos available.
     </div>
     {% endif %}
-</section>
+</div>
 
 <script>
 (function() {
-    const feed = document.getElementById('shorts-feed');
-    const videos = Array.from(document.querySelectorAll('.shorts-video'));
-    if (!feed || !videos.length) return;
+    const viewport = document.getElementById('reels-viewport');
+    const videos = Array.from(document.querySelectorAll('.reels-video'));
+    if (!viewport || !videos.length) return;
 
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            const vid = entry.target;
-            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-                videos.forEach((other) => {
-                    if (other !== vid) other.pause();
-                });
+    let activeIndex = 0;
+
+    function playOnly(idx) {
+        activeIndex = Math.max(0, Math.min(videos.length - 1, idx));
+        videos.forEach((vid, i) => {
+            if (i === activeIndex) {
                 vid.play().catch(() => {});
             } else {
                 vid.pause();
             }
         });
-    }, { root: feed, threshold: [0.65] });
+    }
 
-    videos.forEach((v) => observer.observe(v));
-    videos[0].play().catch(() => {});
+    const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
+                const idx = videos.indexOf(entry.target);
+                if (idx !== -1) playOnly(idx);
+            }
+        });
+    }, { root: viewport, threshold: [0.7] });
 
-    let wheelLock = false;
-    feed.addEventListener('wheel', (e) => {
-        if (Math.abs(e.deltaY) < 15) return;
+    videos.forEach((v) => io.observe(v));
+    playOnly(0);
+
+    let scrollLock = false;
+    function goToSlide(targetIdx) {
+        if (scrollLock) return;
+        const clamped = Math.max(0, Math.min(videos.length - 1, targetIdx));
+        if (clamped === activeIndex) return;
+        scrollLock = true;
+        activeIndex = clamped;
+        viewport.scrollTo({ top: clamped * viewport.clientHeight, behavior: 'smooth' });
+        playOnly(clamped);
+        setTimeout(() => { scrollLock = false; }, 260);
+    }
+
+    viewport.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) < 12) return;
         e.preventDefault();
-        if (wheelLock) return;
-        wheelLock = true;
-        const step = feed.clientHeight + 24;
-        feed.scrollBy({ top: e.deltaY > 0 ? step : -step, behavior: 'smooth' });
-        setTimeout(() => { wheelLock = false; }, 320);
+        goToSlide(activeIndex + (e.deltaY > 0 ? 1 : -1));
     }, { passive: false });
 
-    let touchStartY = 0;
-    feed.addEventListener('touchstart', (e) => {
-        if (e.touches.length) touchStartY = e.touches[0].clientY;
+    let touchY = 0;
+    viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length) touchY = e.touches[0].clientY;
     }, { passive: true });
 
-    feed.addEventListener('touchend', (e) => {
+    viewport.addEventListener('touchend', (e) => {
         if (!e.changedTouches.length) return;
-        const deltaY = touchStartY - e.changedTouches[0].clientY;
-        if (Math.abs(deltaY) > 45) {
-            const step = feed.clientHeight + 24;
-            feed.scrollBy({ top: deltaY > 0 ? step : -step, behavior: 'smooth' });
+        const diff = touchY - e.changedTouches[0].clientY;
+        if (Math.abs(diff) > 40) {
+            goToSlide(activeIndex + (diff > 0 ? 1 : -1));
         }
     }, { passive: true });
 })();
 
-async function toggleShortLike(planId, btnEl) {
+function togglePlayPause(vid) {
+    vid.muted = false;
+    if (vid.paused) {
+        vid.play().catch(() => {});
+    } else {
+        vid.pause();
+    }
+}
+
+async function toggleReelLike(planId, btnEl) {
     try {
         const res = await fetch(`/api/shorts/like/${planId}`, { method: 'POST' });
         if (!res.ok) return;
         const data = await res.json();
-        const rail = btnEl.parentElement;
-        const countEl = rail.querySelector('.real-like-count');
+        const wrap = btnEl.parentElement;
+        const countEl = wrap.querySelector('.reel-like-count');
         if (countEl) countEl.textContent = data.real_likes;
         if (data.liked) {
-            btnEl.className = 'btn-bold w-11 h-11 rounded-full flex items-center justify-center text-lg bg-pink-600 text-white';
+            btnEl.className = 'w-10 h-10 rounded-full flex items-center justify-center text-base transition-transform active:scale-90 bg-purple-600 text-white shadow-lg';
         } else {
-            btnEl.className = 'btn-bold w-11 h-11 rounded-full flex items-center justify-center text-lg bg-purple-950/90 text-pink-300 border border-pink-400/30';
+            btnEl.className = 'w-10 h-10 rounded-full flex items-center justify-center text-base transition-transform active:scale-90 bg-black/65 text-white/90 border border-white/20';
         }
     } catch (e) {
         console.error(e);
@@ -1362,15 +1473,20 @@ async function toggleShortLike(planId, btnEl) {
 """)
 
 PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
-<section class="max-w-5xl mx-auto px-4 py-10 sm:py-12 pb-20 space-y-8">
+<section class="max-w-5xl mx-auto px-4 py-10 sm:py-12 pb-12 space-y-8">
     <!-- User Identity Card -->
-    <div class="glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/40 flex flex-col sm:flex-row items-center gap-6 shadow-2xl">
-        <img src="{{ avatar_url }}" alt="{{ profile.display_name }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-purple-950 border border-purple-400/40 p-1 shrink-0">
-        <div class="text-center sm:text-left space-y-1.5 flex-grow">
-            <h1 class="text-2xl sm:text-3xl font-black text-white">{{ profile.display_name }}</h1>
-            <p class="text-xs sm:text-sm font-mono text-purple-300">UID: <strong class="text-white">{{ profile.uid }}</strong></p>
-            <p class="text-xs text-purple-200/70">Account Created: {{ profile.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+    <div class="glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/40 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl">
+        <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+            <img src="{{ avatar_url }}" alt="{{ profile.display_name }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-purple-950 border border-purple-400/40 p-1 shrink-0">
+            <div class="space-y-1">
+                <h1 id="profile-username-display" class="text-2xl sm:text-3xl font-black text-white">{{ profile.display_name }}</h1>
+                <p class="text-xs sm:text-sm font-mono text-purple-300">UID: <strong class="text-white">{{ profile.uid }}</strong></p>
+                <p class="text-xs text-purple-200/70">Account Created: {{ profile.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+            </div>
         </div>
+        <button type="button" onclick="openUsernameModal()" class="btn-bold px-4 py-2.5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40 shrink-0">
+            Change Username
+        </button>
     </div>
 
     <!-- Summary Stats -->
@@ -1422,6 +1538,59 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         </div>
     </div>
 </section>
+
+<!-- Change Username Modal -->
+<div id="username-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-6 border border-purple-500/45 space-y-4 shadow-2xl pop-animate">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-black text-white">Change Username</h2>
+            <button type="button" onclick="closeUsernameModal()" class="text-purple-300 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="space-y-3">
+            <input type="text" id="new-username-input" value="{{ profile.display_name }}" maxlength="24" class="w-full px-4 py-3 rounded-xl bg-purple-950/70 border border-purple-500/35 text-white text-sm font-mono focus:outline-none focus:border-purple-400">
+            <p id="username-feedback" class="text-xs text-red-300 hidden"></p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="submitNewUsername()" class="btn-bold flex-1 py-3 px-4 shiny-btn text-white text-xs sm:text-sm">Save</button>
+                <button type="button" onclick="closeUsernameModal()" class="btn-bold py-3 px-4 bg-purple-950 text-purple-200 text-xs sm:text-sm">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function openUsernameModal() {
+    const fb = document.getElementById('username-feedback');
+    fb.classList.add('hidden');
+    fb.textContent = '';
+    document.getElementById('username-modal').classList.remove('hidden');
+}
+function closeUsernameModal() {
+    document.getElementById('username-modal').classList.add('hidden');
+}
+async function submitNewUsername() {
+    const inputEl = document.getElementById('new-username-input');
+    const fb = document.getElementById('username-feedback');
+    const uname = (inputEl.value || '').trim();
+    try {
+        const res = await fetch('/api/profile/username', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: uname })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            fb.textContent = data.error || 'Could not update username.';
+            fb.classList.remove('hidden');
+            return;
+        }
+        document.getElementById('profile-username-display').textContent = data.username;
+        closeUsernameModal();
+    } catch (e) {
+        fb.textContent = 'Network error while saving username.';
+        fb.classList.remove('hidden');
+    }
+}
+</script>
 """)
 
 ADMIN_LOGIN_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
