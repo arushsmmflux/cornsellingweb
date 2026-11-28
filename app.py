@@ -21,21 +21,44 @@ db = SQLAlchemy(app)
 # 🛠️ EDITABLE CONFIGURATION
 # ==========================================
 SITE_CONFIG = {
-    'site_name': '𝙑𝙄𝙋 𝙇𝙀𝘼𝙆𝙎 𝙃𝙐𝘽 ❤️',
-    'site_caption': 'PURCHASE HIGH QUALITY PORN VIDEOS INSTANT',
-    'upi_id': 'Wizzzy@axl',
-    'upi_name': 'vip leaks',
+    'site_name': 'DockHive',
+    'site_caption': 'Master High-Income Skills & Curated Masterclasses',
+    'upi_id': 'nexuspayments@oksbi',
+    'upi_name': 'DockHive Digital Store',
     'telegram_support': 'https://t.me/NexusSupportBot',
     'telegram_bot_token': '',
     'telegram_chat_id': '',
-    'payment_instructions': '1. Scan QR or pay directly to the UPI ID\n2. Copy the 12-digit UTR/Ref Number\n3. Upload payment screenshot and UTR below for instant verification'
+    'payment_instructions': '1. Pay via UPI App or Scan QR directly to the UPI ID\n2. Copy the 12-digit UTR/Ref Number after completing payment\n3. Upload payment screenshot and UTR below for instant verification'
 }
+
+SAMPLE_NAMES = [
+    "Aarav Sharma", "Rohan Verma", "Aditya Sahu", "Rahul Yadav", "Ankit Patel",
+    "Kunal Mishra", "Aman Gupta", "Harsh Tiwari", "Aryan Singh", "Abhishek Thakur",
+    "Vivek Shukla", "Mohit Rajput", "Saurabh Jain", "Deepak Kushwaha", "Nikhil Agrawal",
+    "Akash Choudhary", "Pranav Dubey", "Shivam Rathore", "Ayush Pandey", "Rohit Soni",
+    "Manish Ratre", "Gaurav Saxena", "Kartik Joshi", "Varun Mehta", "Yash Malhotra",
+    "Sameer Khan", "Arjun Rawat", "Rajat Srivastava", "Devendra Patel", "Piyush Khandelwal",
+    "Tushar Bansal", "Siddharth Nair", "Akhil Menon", "Vishal Reddy", "Sai Krishna",
+    "Naveen Kumar", "Karthik Iyer", "Pradeep Shetty", "Ajay Gowda", "Surya Prakash",
+    "Rahul Das", "Suman Roy", "Abhishek Dutta", "Arindam Ghosh", "Sourav Banerjee",
+    "Anirban Mukherjee", "Debjit Bose", "Ritesh Jha", "Nitish Kumar", "Shubham Chaurasia",
+    "Lokesh Parmar", "Hemant Solanki", "Chirag Shah", "Dhruv Trivedi", "Parth Desai",
+    "Krunal Vyas", "Jayesh Patel", "Bhavesh Thakkar", "Rishabh Tomar", "Sumit Chauhan",
+    "Pratik More", "Omkar Pawar", "Akshay Jadhav", "Sanket Patil", "Nitin Borkar",
+    "Amol Deshmukh", "Ganesh Shinde", "Tejas Kulkarni", "Rohit Kamble", "Abhijit Naik",
+    "Lalit Bisen", "Dinesh Markam", "Kamal Netam", "Ravi Nishad", "Mukesh Dewangan",
+    "Santosh Sahu", "Vikas Baghel", "Pankaj Verma", "Ramesh Dhruw", "Yogesh Maravi",
+    "Imran Siddiqui", "Faizan Ansari", "Arman Qureshi", "Zaid Sheikh", "Ayaan Mirza",
+    "Danish Ali", "Rehan Khan", "Saif Ahmed", "Kabir Hussain", "Farhan Malik",
+    "Devansh Kapoor", "Lakshya Oberoi", "Tanmay Gokhale", "Atharv Deshpande", "Pratyush Tripathi",
+    "Raghav Bhardwaj", "Milan Parmar", "Himanshu Sahu", "Shreyansh Jain", "Anurag Chandel"
+]
 
 # 📦 ALL PLANS & CONTENT (10 Plans including Plan 10 Placeholder)
 MASTER_PLANS = [
     {
         "id": 1,
-        "title": "𝗜𝗡𝗦𝗧𝗔𝗚𝗥𝗔𝗠 𝗔𝗟𝗟 𝗩𝗜𝗥𝗔𝗟 🥵🔥",
+        "title": "Ultimate Masterclass Pack 1",
         "price": 49,
         "videos_count": "50000+",
         "validity": "180 days",
@@ -53,7 +76,7 @@ MASTER_PLANS = [
     },
     {
         "id": 2,
-        "title": "𝗠0𝗠 𝗔𝗡𝗗 𝗦0𝗡 😍❤️",
+        "title": "Exclusive Video Bundle 2",
         "price": 49,
         "videos_count": "45000+",
         "validity": "180 days",
@@ -69,7 +92,7 @@ MASTER_PLANS = [
     },
     {
         "id": 3,
-        "title": "𝗖𝗛𝗜𝗟𝗗 𝗣@𝗥𝗡 🥵🔥",
+        "title": "Premium Creator Pack 3",
         "price": 49,
         "videos_count": "70000+",
         "validity": "180 days",
@@ -87,7 +110,7 @@ MASTER_PLANS = [
     },
     {
         "id": 4,
-        "title": "𝗥!@𝗣𝗘 𝗩𝗜𝗗𝗘𝗢 𝗜𝗡𝗗𝗜𝗔𝗡 👀🔥",
+        "title": "Pro Video Collection 4",
         "price": 69,
         "videos_count": "40000+",
         "validity": "180 days",
@@ -107,7 +130,7 @@ MASTER_PLANS = [
     },
     {
         "id": 5,
-        "title": "𝗕𝗔𝗔𝗣 𝗕𝗘𝗧𝗜 👅💦",
+        "title": "Advanced Media Pack 5",
         "price": 58,
         "videos_count": "30000+",
         "validity": "180 days",
@@ -120,7 +143,7 @@ MASTER_PLANS = [
     },
     {
         "id": 6,
-        "title": "𝗛𝗢𝗧 𝗕𝗛𝗔𝗕𝗛𝗜 𝗣0𝗥𝗡 👀💦",
+        "title": "Starter Creators Pack 6",
         "price": 39,
         "videos_count": "56000+",
         "validity": "180 days",
@@ -137,7 +160,7 @@ MASTER_PLANS = [
     },
     {
         "id": 7,
-        "title": "𝗕𝗛𝗔𝗜 𝗕𝗘𝗛𝗔𝗡 🌽🥵",
+        "title": "Mega Creator Bundle 7",
         "price": 49,
         "videos_count": "67000+",
         "validity": "180 days",
@@ -153,7 +176,7 @@ MASTER_PLANS = [
     },
     {
         "id": 8,
-        "title": "𝗚𝗜𝗥𝗟𝗦 𝗪𝗜𝗧𝗛 𝗔𝗡𝗜𝗠@𝗟 💗💦",
+        "title": "Elite Video Library 8",
         "price": 49,
         "videos_count": "18000+",
         "validity": "180 days",
@@ -166,7 +189,7 @@ MASTER_PLANS = [
     },
     {
         "id": 9,
-        "title": "𝗠𝗜𝗫 𝗚𝗥𝗢𝗨𝗣 1 𝗟𝗔𝗞𝗛 𝗩𝗜𝗗𝗘𝗢𝗦 🎉🔥",
+        "title": "Super Viral Pack 9",
         "price": 69,
         "videos_count": "70000+",
         "validity": "180 days",
@@ -228,7 +251,7 @@ def send_telegram_notification(order_info):
         message = (
             f"🚨 *New Payment Submission!* 🚨\n\n"
             f"🆔 *Order ID:* `{order_info['order_id']}`\n"
-            f"📚 *Plan:* {order_info['plan_name']}\n"
+            f"📦 *Plan:* {order_info['plan_name']}\n"
             f"💰 *Amount:* ₹{order_info['amount']}\n"
             f"🔢 *UTR Number:* `{order_info['utr']}`\n"
             f"⏳ *Status:* Pending Verification"
@@ -252,7 +275,7 @@ def index():
         p_copy['original_price'] = round(p['price'] * 1.80)
         processed_plans.append(p_copy)
         
-    return render_template_string(INDEX_HTML, config=SITE_CONFIG, plans=processed_plans)
+    return render_template_string(INDEX_HTML, config=SITE_CONFIG, plans=processed_plans, sample_names=SAMPLE_NAMES)
 
 @app.route('/plan/<int:plan_id>')
 def plan_page(plan_id):
@@ -276,7 +299,7 @@ def payment_page(plan_id):
             flash('Please enter a valid UTR / Transaction Reference Number.', 'error')
             return redirect(url_for('payment_page', plan_id=plan_id))
         
-        order_id = 'NEXUS-' + datetime.utcnow().strftime('%Y%m%d%H%M%S') + '-' + str(plan['id'])
+        order_id = 'DOCKHIVE-' + datetime.utcnow().strftime('%Y%m%d%H%M%S') + '-' + str(plan['id'])
         screenshot_filename = None
         if 'screenshot' in request.files:
             file = request.files['screenshot']
@@ -356,7 +379,13 @@ def admin_order_status(order_id, status):
         db.session.commit()
     return redirect(url_for('admin_dashboard'))
 
-# --- HTML TEMPLATES ---
+# --- SHARED VERIFIED BADGE & BASE TEMPLATE ---
+VERIFIED_TICK_SVG = """
+<svg class="inline-block w-5 h-5 sm:w-6 sm:h-6 text-sky-400 shrink-0 align-middle" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified">
+  <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.248 3.437 2.248 1.512 0 2.818-.914 3.439-2.248.416.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+</svg>
+"""
+
 BASE_HEAD = """
 <!DOCTYPE html>
 <html lang="en" class="dark">
@@ -367,12 +396,12 @@ BASE_HEAD = """
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { background-color: #070112; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; touch-action: manipulation; }
-        .glass-card { background: rgba(19, 5, 42, 0.85); backdrop-filter: blur(16px); border: 1px solid rgba(168, 85, 247, 0.25); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37); }
-        
+        html, body { background-color: #070112; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; touch-action: manipulation; }
+        .glass-card { background: rgba(19, 5, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(168, 85, 247, 0.25); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4); }
+
         @keyframes continuousShine {
-            0% { transform: translateX(-150%) rotate(25deg); }
-            100% { transform: translateX(250%) rotate(25deg); }
+            0% { transform: translateX(-160%) rotate(25deg); }
+            100% { transform: translateX(260%) rotate(25deg); }
         }
         .shiny-btn, .shiny-red-btn { position: relative; overflow: hidden; }
         .shiny-btn::after, .shiny-red-btn::after {
@@ -383,37 +412,112 @@ BASE_HEAD = """
             width: 50%;
             height: 200%;
             background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-            animation: continuousShine 3.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            animation: continuousShine 3.2s linear infinite;
+            pointer-events: none;
         }
         .shiny-btn { background: linear-gradient(135deg, #9333ea 0%, #4f46e5 100%); }
         .shiny-red-btn { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+
+        .btn-bold {
+            font-weight: 800;
+            letter-spacing: 0.025em;
+            border-radius: 0.875rem;
+            transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .btn-bold:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .btn-bold:active { transform: scale(0.98); }
 
         @keyframes subtleShake {
             0%, 100% { transform: translateX(0); }
             20%, 60% { transform: translateX(-3px); }
             40%, 80% { transform: translateX(3px); }
         }
-        .animate-shake { animation: subtleShake 2s ease-in-out infinite; }
+        .animate-shake { animation: subtleShake 2.4s ease-in-out infinite; }
+
+        @keyframes popFadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .pop-animate { animation: popFadeIn 0.22s ease-out forwards; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-purple-500 selection:text-white">
-    <header class="glass-card sticky top-0 z-50 border-b border-purple-900/60">
-        <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-2.5">
-                <span class="text-xl md:text-2xl font-black bg-gradient-to-r from-purple-400 via-indigo-300 to-blue-400 bg-clip-text text-transparent tracking-tight">{{ config.site_name }}</span>
+    <header class="glass-card sticky top-0 z-40 border-b border-purple-900/60">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+            <a href="/" class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xl md:text-2xl font-black bg-gradient-to-r from-purple-400 via-indigo-300 to-blue-400 bg-clip-text text-transparent tracking-tight truncate">{{ config.site_name }}</span>
+                """ + VERIFIED_TICK_SVG + """
             </a>
-            <a href="/admin/login" class="px-4 py-2 text-xs md:text-sm font-bold rounded-xl bg-purple-600/80 hover:bg-purple-600 text-white shadow-lg border border-purple-400/30 transition flex items-center gap-1.5">
+            <a href="/admin/login" class="btn-bold px-4 py-2.5 text-xs md:text-sm bg-purple-600/90 hover:bg-purple-600 text-white shadow-lg border border-purple-400/30 flex items-center gap-1.5 shrink-0">
                 <i class="fa-solid fa-lock text-xs"></i> Admin
             </a>
         </div>
     </header>
     <main class="flex-grow">{% block content %}{% endblock %}</main>
-    <a href="{{ config.telegram_support }}" target="_blank" class="fixed bottom-5 right-5 z-50 bg-blue-600 hover:bg-blue-500 text-white w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center text-xl md:text-2xl shadow-2xl transition transform hover:scale-110 border border-blue-400/40">
+    <a href="{{ config.telegram_support }}" target="_blank" aria-label="Telegram Support" class="fixed bottom-5 right-5 z-40 bg-blue-600 hover:bg-blue-500 text-white w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center text-xl md:text-2xl shadow-2xl transition transform hover:scale-105 active:scale-95 border border-blue-400/40">
         <i class="fa-brands fa-telegram"></i>
     </a>
-    <footer class="glass-card border-t border-purple-900/60 py-8 mt-16 text-center text-xs md:text-sm text-purple-300/60">
+    <footer class="glass-card border-t border-purple-900/60 py-8 mt-16 text-center text-xs md:text-sm text-purple-300/60 px-4">
         <p>&copy; 2026 {{ config.site_name }}. All rights reserved.</p>
     </footer>
+
+    <!-- 18+ Age Verification Popup -->
+    <div id="age-gate-backdrop" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div id="age-gate-card" class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 border border-purple-500/50 text-center space-y-5 shadow-2xl pop-animate">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-purple-900/60 border border-purple-400/30 flex items-center justify-center text-purple-300 text-2xl font-black">
+                18+
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">ARE YOU 18+?</h2>
+            <p class="text-xs sm:text-sm text-purple-200/75 leading-relaxed">
+                Please confirm your age before continuing to {{ config.site_name }}.
+            </p>
+            <div id="age-gate-buttons" class="flex flex-col sm:flex-row gap-3 pt-1">
+                <button type="button" onclick="confirmAge(true)" class="btn-bold w-full sm:flex-1 py-3.5 px-5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm border border-emerald-400/40 shadow-lg">
+                    YES, I'M 18+
+                </button>
+                <button type="button" onclick="confirmAge(false)" class="btn-bold w-full sm:flex-1 py-3.5 px-5 bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm border border-red-400/40 shadow-lg">
+                    NO, I'M UNDER 18
+                </button>
+            </div>
+            <div id="under-18-block" class="hidden p-4 rounded-2xl bg-red-950/70 border border-red-500/40 text-red-200 text-sm font-bold">
+                This website is not for under 18.
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const AGE_KEY = 'dockhive_age_verified_18';
+        function showAgeGate(isBlocked) {
+            const backdrop = document.getElementById('age-gate-backdrop');
+            const btns = document.getElementById('age-gate-buttons');
+            const msg = document.getElementById('under-18-block');
+            if (!backdrop) return;
+            backdrop.classList.remove('hidden');
+            if (isBlocked) {
+                if (btns) btns.classList.add('hidden');
+                if (msg) msg.classList.remove('hidden');
+            }
+        }
+        window.confirmAge = function(isAdult) {
+            if (isAdult) {
+                localStorage.setItem(AGE_KEY, 'yes');
+                document.getElementById('age-gate-backdrop').classList.add('hidden');
+            } else {
+                localStorage.setItem(AGE_KEY, 'no');
+                showAgeGate(true);
+            }
+        };
+        document.addEventListener('DOMContentLoaded', function() {
+            const saved = localStorage.getItem(AGE_KEY);
+            if (saved === 'no') {
+                showAgeGate(true);
+            } else if (saved !== 'yes') {
+                showAgeGate(false);
+            }
+        });
+    })();
+    </script>
 </body>
 </html>
 """
@@ -422,24 +526,42 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <section class="py-10 md:py-14 px-4 text-center">
     <div class="max-w-4xl mx-auto space-y-3">
         <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/40 shadow-inner">
-            <i class="fa-solid fa-bolt text-amber-400"></i> trusted porn buying web 100%
+            <i class="fa-solid fa-bolt text-amber-400"></i> Premium Learning Platform
         </span>
-        <h1 class="text-3xl sm:text-4xl md:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-purple-200 to-blue-300 bg-clip-text text-transparent px-2">
-            {{ config.site_name }}
-        </h1>
+        <div class="flex items-center justify-center gap-2 px-2">
+            <h1 class="text-3xl sm:text-4xl md:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-purple-200 to-blue-300 bg-clip-text text-transparent">
+                {{ config.site_name }}
+            </h1>
+            """ + VERIFIED_TICK_SVG + """
+        </div>
         <p class="text-sm md:text-base text-purple-200/70 max-w-2xl mx-auto px-4">
             {{ config.site_caption }}
         </p>
+
+        <!-- Sample / Demo Purchase Notification Slider -->
+        <div class="max-w-xl mx-auto pt-2">
+            <div id="sample-order-slider" class="glass-card rounded-2xl px-4 py-3 border border-purple-500/35 flex flex-col sm:flex-row items-center justify-between gap-2 text-left transition-opacity duration-300">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                    <p id="sample-order-text" class="text-xs sm:text-sm font-semibold text-white truncate">
+                        Loading sample activity...
+                    </p>
+                </div>
+                <span class="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full bg-purple-900/80 text-purple-200 border border-purple-400/30 shrink-0">
+                    Sample / Demo Notification
+                </span>
+            </div>
+        </div>
     </div>
 </section>
 
 <section class="max-w-7xl mx-auto px-4 pb-20">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
         {% for plan in plans %}
-        <div class="glass-card rounded-3xl overflow-hidden border border-purple-500/30 hover:border-purple-400 transition duration-300 flex flex-col group shadow-2xl">
+        <div class="glass-card rounded-3xl overflow-hidden border border-purple-500/30 hover:border-purple-400 transition-colors duration-200 flex flex-col group shadow-2xl">
             <!-- Image Frame with 70% OFF Badge -->
             <div class="relative w-full h-56 sm:h-60 bg-black/90 flex items-center justify-center p-3 overflow-hidden border-b border-purple-950">
-                <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition duration-500 drop-shadow-md" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600'">
+                <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-md" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600'">
                 
                 <div class="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-lg shadow-lg tracking-wider flex items-center gap-1 border border-amber-400/40">
                     <i class="fa-solid fa-tag"></i> 70% OFF
@@ -452,7 +574,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
             <!-- Content Area -->
             <div class="p-5 sm:p-6 flex flex-col flex-grow">
-                <h3 class="text-lg sm:text-xl font-black text-white group-hover:text-purple-300 transition line-clamp-1">{{ plan.title }}</h3>
+                <h3 class="text-lg sm:text-xl font-black text-white group-hover:text-purple-300 transition-colors line-clamp-1">{{ plan.title }}</h3>
                 <div class="mt-2 text-xs sm:text-sm text-purple-200/70 flex-grow line-clamp-3 leading-relaxed whitespace-pre-line">{{ plan.description }}</div>
                 
                 <!-- Telegram Channel Info Box -->
@@ -477,10 +599,10 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
                 <!-- Stacked Buttons with Shining Animation -->
                 <div class="flex flex-col gap-2.5 mt-auto">
-                    <a href="/plan/{{ plan.id }}" class="w-full py-3.5 rounded-xl shiny-red-btn text-white text-center text-xs sm:text-sm font-bold shadow-lg flex items-center justify-center gap-2 tracking-wide border border-red-500/40">
+                    <a href="/plan/{{ plan.id }}" class="btn-bold w-full py-3.5 px-4 shiny-red-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 tracking-wide border border-red-500/40">
                         <i class="fa-solid fa-circle-play text-sm"></i> VIEW DEMO & DETAILS
                     </a>
-                    <a href="/payment/{{ plan.id }}" class="w-full py-3.5 rounded-xl shiny-btn text-white text-center text-xs sm:text-sm font-black shadow-lg flex items-center justify-center gap-2 tracking-wide border border-purple-400/40">
+                    <a href="/payment/{{ plan.id }}" class="btn-bold w-full py-3.5 px-4 shiny-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 tracking-wide border border-purple-400/40">
                         <i class="fa-solid fa-bolt text-amber-300 text-sm"></i> BUY NOW (₹{{ plan.price }})
                     </a>
                 </div>
@@ -493,7 +615,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <!-- Time-Based Offer Popup (3 Minutes Trigger) -->
 <div id="offer-popup" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div id="offer-card" class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 border border-purple-500/50 shadow-2xl relative text-center space-y-4 animate-shake">
-        <button onclick="closeOfferPopup()" class="absolute top-4 right-4 text-purple-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="closeOfferPopup()" class="absolute top-4 right-4 text-purple-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
         <span class="px-3 py-1 rounded-full text-xs font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
             <i class="fa-solid fa-bolt mr-1"></i> Featured Recommendation
         </span>
@@ -506,7 +628,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             <span id="popup-price" class="text-2xl font-black text-white"></span>
             <span id="popup-orig-price" class="text-sm text-purple-400 line-through"></span>
         </div>
-        <a id="popup-buy-btn" href="" class="w-full py-3.5 rounded-xl shiny-btn text-white text-center font-black text-sm shadow-xl flex items-center justify-center gap-2 border border-purple-400/40 block">
+        <a id="popup-buy-btn" href="" class="btn-bold w-full py-3.5 px-4 shiny-btn text-white text-center text-sm shadow-xl flex items-center justify-center gap-2 border border-purple-400/40 block">
             BUY NOW — UNLOCK ACCESS
         </a>
     </div>
@@ -514,7 +636,21 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
 <script>
 const plansData = {{ plans | tojson | safe }};
+const sampleNamesData = {{ sample_names | tojson | safe }};
 let popupShown = false;
+
+function updateSampleNotificationSlider() {
+    const box = document.getElementById('sample-order-slider');
+    const textEl = document.getElementById('sample-order-text');
+    if (!box || !textEl || !plansData.length || !sampleNamesData.length) return;
+    const person = sampleNamesData[Math.floor(Math.random() * sampleNamesData.length)];
+    const plan = plansData[Math.floor(Math.random() * plansData.length)];
+    box.style.opacity = '0.25';
+    setTimeout(() => {
+        textEl.textContent = `${person} purchased ${plan.title} – ₹${plan.price}`;
+        box.style.opacity = '1';
+    }, 180);
+}
 
 function checkPopupTimer() {
     if (popupShown) return;
@@ -523,14 +659,14 @@ function checkPopupTimer() {
         localStorage.setItem('nexus_visit_time', Date.now().toString());
         return;
     }
-    const elapsed = Date.now() - parseInt(startTime);
-    if (elapsed >= 180000) { // 3 Minutes
+    const elapsed = Date.now() - parseInt(startTime, 10);
+    if (elapsed >= 180000) {
         triggerOfferPopup();
     }
 }
 
 function triggerOfferPopup() {
-    if (popupShown) return;
+    if (popupShown || !plansData.length) return;
     popupShown = true;
     const randomPlan = plansData[Math.floor(Math.random() * plansData.length)];
     document.getElementById('popup-img').src = randomPlan.image_url;
@@ -545,6 +681,8 @@ function closeOfferPopup() {
     document.getElementById('offer-popup').classList.add('hidden');
 }
 
+updateSampleNotificationSlider();
+setInterval(updateSampleNotificationSlider, 4500);
 setInterval(checkPopupTimer, 10000);
 </script>
 """)
@@ -627,10 +765,10 @@ DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
         <!-- Vertically Stacked Action Buttons -->
         <div class="pt-4 border-t border-purple-900/40 flex flex-col gap-3.5">
-            <a href="{{ config.telegram_support }}" target="_blank" class="w-full py-4 rounded-2xl shiny-red-btn text-white text-center font-bold text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-red-500/40">
+            <a href="{{ config.telegram_support }}" target="_blank" class="btn-bold w-full py-4 px-5 shiny-red-btn text-white text-center text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-red-500/40">
                 <i class="fa-solid fa-headset text-lg"></i> Contact Support / Telegram Demo
             </a>
-            <a href="/payment/{{ plan.id }}" class="w-full py-4 rounded-2xl shiny-btn text-white text-center font-black text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
+            <a href="/payment/{{ plan.id }}" class="btn-bold w-full py-4 px-5 shiny-btn text-white text-center text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
                 <i class="fa-solid fa-bolt text-amber-300"></i> BUY NOW — UNLOCK INSTANT ACCESS (₹{{ plan.price }})
             </a>
         </div>
@@ -652,14 +790,73 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             <p class="text-purple-300/70 text-xs sm:text-sm mt-1">Amount Payable: <strong class="text-white text-base">₹{{ plan.price }}</strong></p>
         </div>
 
-        <div class="my-6 text-center bg-purple-950/60 p-5 rounded-2xl border border-purple-500/30">
-            <p class="text-xs font-semibold text-purple-300 mb-3">Scan QR code using GPay, PhonePe, or Paytm</p>
+        <!-- PAY WITH UPI APPS -->
+        <div class="my-6 bg-purple-950/55 p-4 sm:p-5 rounded-2xl border border-purple-500/35 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs sm:text-sm font-black uppercase tracking-wider text-white">PAY WITH UPI APPS</h2>
+                <span class="text-[11px] text-purple-300/80 font-semibold">₹{{ plan.price }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- 1. PhonePe -->
+                <button type="button" onclick="startUpiRedirect('phonepe', 'PhonePe')" class="btn-bold w-full py-3.5 px-4 bg-indigo-950/90 hover:bg-indigo-900 text-white border border-indigo-400/35 flex items-center gap-3 text-left shadow-md">
+                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 48 48" fill="none">
+                            <rect width="48" height="48" rx="10" fill="#5F259F"/>
+                            <path d="M29.5 14H21.2C18.9 14 17 15.9 17 18.2V20H14.5C13.7 20 13 20.7 13 21.5V24.5H17V34H21V24.5H26.5V34H30.5V24.5H34V20.5H30.5V15C30.5 14.4 30.1 14 29.5 14ZM26.5 20.5H21V18.3C21 17.8 21.4 17.5 21.8 17.5H26.5V20.5Z" fill="#FFFFFF"/>
+                        </svg>
+                    </span>
+                    <span class="text-xs sm:text-sm font-extrabold">PhonePe</span>
+                </button>
+
+                <!-- 2. Google Pay -->
+                <button type="button" onclick="startUpiRedirect('gpay', 'Google Pay')" class="btn-bold w-full py-3.5 px-4 bg-slate-900/95 hover:bg-slate-800 text-white border border-sky-400/35 flex items-center gap-3 text-left shadow-md">
+                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 48 48">
+                            <path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                            <path fill="#34A853" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                            <path fill="#EA4335" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                        </svg>
+                    </span>
+                    <span class="text-xs sm:text-sm font-extrabold">Google Pay</span>
+                </button>
+
+                <!-- 3. Paytm -->
+                <button type="button" onclick="startUpiRedirect('paytm', 'Paytm')" class="btn-bold w-full py-3.5 px-4 bg-sky-950/90 hover:bg-sky-900 text-white border border-cyan-400/35 flex items-center gap-3 text-left shadow-md">
+                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 48 48">
+                            <rect width="48" height="48" rx="10" fill="#002970"/>
+                            <path d="M12 30V18h7.5c3.2 0 5.3 1.7 5.3 4.3 0 2.7-2.1 4.4-5.3 4.4h-3.5V30H12zm4-6.7h3.2c1.2 0 1.9-.5 1.9-1.4 0-.9-.7-1.4-1.9-1.4H16v2.8z" fill="#00BAF2"/>
+                            <path d="M27 30V21.5h3.6v1.4c.8-1 2-1.6 3.5-1.6 2.5 0 4.1 1.7 4.1 4.4V30h-3.8v-3.7c0-1.1-.6-1.8-1.6-1.8s-1.8.7-1.8 1.9V30H27z" fill="#FFFFFF"/>
+                        </svg>
+                    </span>
+                    <span class="text-xs sm:text-sm font-extrabold">Paytm</span>
+                </button>
+
+                <!-- 4. BHIM / Other UPI Apps -->
+                <button type="button" onclick="startUpiRedirect('bhim', 'BHIM / Other UPI Apps')" class="btn-bold w-full py-3.5 px-4 bg-emerald-950/90 hover:bg-emerald-900 text-white border border-emerald-400/35 flex items-center gap-3 text-left shadow-md">
+                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 48 48">
+                            <rect width="48" height="48" rx="10" fill="#097939"/>
+                            <path d="M16 14L28 24L16 34V14Z" fill="#FF9933"/>
+                            <path d="M24 14L36 24L24 34V14Z" fill="#FFFFFF"/>
+                        </svg>
+                    </span>
+                    <span class="text-xs sm:text-sm font-extrabold">BHIM / Other UPI Apps</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- QR Fallback & UPI ID -->
+        <div id="qr-fallback-box" class="my-6 text-center bg-purple-950/60 p-5 rounded-2xl border border-purple-500/30">
+            <p class="text-xs font-semibold text-purple-300 mb-3">Scan QR code using GPay, PhonePe, Paytm, or BHIM</p>
             <div class="inline-block bg-white p-4 rounded-2xl shadow-xl">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=upi://pay?pa={{ config.upi_id }}&pn={{ config.upi_name }}&am={{ plan.price }}&cu=INR" alt="UPI QR Code" loading="eager" class="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-xl block" style="image-rendering: crisp-edges;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=upi://pay?pa={{ config.upi_id }}&pn={{ config.upi_name }}&am={{ plan.price }}&cu=INR" alt="UPI QR Code" loading="eager" width="224" height="224" class="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-xl block object-contain" style="image-rendering: crisp-edges;">
             </div>
             <div class="mt-3 flex items-center justify-center gap-2">
                 <span class="text-xs sm:text-sm font-mono text-purple-200 bg-purple-900/60 px-3 py-2 rounded-xl border border-purple-500/30 truncate max-w-[220px]">{{ config.upi_id }}</span>
-                <button onclick="navigator.clipboard.writeText('{{ config.upi_id }}'); alert('UPI ID Copied!');" class="px-3 py-2 bg-purple-800 hover:bg-purple-700 text-white rounded-xl text-xs transition">
+                <button type="button" onclick="navigator.clipboard.writeText('{{ config.upi_id }}'); alert('UPI ID Copied!');" class="btn-bold px-3.5 py-2 bg-purple-800 hover:bg-purple-700 text-white text-xs">
                     <i class="fa-solid fa-copy"></i>
                 </button>
             </div>
@@ -678,10 +875,29 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                 <label class="block text-xs sm:text-sm font-bold text-purple-200 mb-2">Upload Payment Screenshot *</label>
                 <input type="file" name="screenshot" accept="image/*" required class="w-full px-3 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-xs text-purple-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-800 file:text-white hover:file:bg-purple-700 transition">
             </div>
-            <button type="submit" class="w-full py-4 rounded-2xl shiny-btn text-white font-black text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
+            <button type="submit" class="btn-bold w-full py-4 px-5 shiny-btn text-white text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
                 <i class="fa-solid fa-check-circle text-amber-300"></i> SUBMIT PAYMENT DETAILS
             </button>
         </form>
+    </div>
+</div>
+
+<!-- UPI Redirection Modal -->
+<div id="upi-redirect-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-6 sm:p-7 border border-purple-500/45 text-center space-y-4 shadow-2xl pop-animate">
+        <div id="upi-modal-logo" class="w-16 h-16 mx-auto rounded-2xl bg-white flex items-center justify-center shadow-lg"></div>
+        <h3 id="upi-redirect-title" class="text-lg sm:text-xl font-black text-white">Redirecting to PhonePe...</h3>
+        <div class="flex justify-center py-1">
+            <div class="w-10 h-10 border-4 border-purple-900 border-t-purple-400 rounded-full animate-spin"></div>
+        </div>
+        <p class="text-xs text-purple-200/80 leading-relaxed">
+            If the app does not open automatically, use the QR code fallback and return here to submit your 12-digit UTR number.
+        </p>
+        <div class="flex flex-col gap-2.5 pt-1">
+            <button type="button" onclick="cancelUpiRedirect()" class="btn-bold w-full py-3 px-4 bg-purple-900/80 hover:bg-purple-800 text-purple-100 text-xs sm:text-sm border border-purple-500/30">
+                Use QR Code / Cancel
+            </button>
+        </div>
     </div>
 </div>
 
@@ -695,6 +911,50 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </div>
 
 <script>
+const UPI_LOGOS = {
+    phonepe: `<svg class="w-10 h-10" viewBox="0 0 48 48" fill="none"><rect width="48" height="48" rx="10" fill="#5F259F"/><path d="M29.5 14H21.2C18.9 14 17 15.9 17 18.2V20H14.5C13.7 20 13 20.7 13 21.5V24.5H17V34H21V24.5H26.5V34H30.5V24.5H34V20.5H30.5V15C30.5 14.4 30.1 14 29.5 14ZM26.5 20.5H21V18.3C21 17.8 21.4 17.5 21.8 17.5H26.5V20.5Z" fill="#FFFFFF"/></svg>`,
+    gpay: `<svg class="w-10 h-10" viewBox="0 0 48 48"><path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#34A853" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#EA4335" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`,
+    paytm: `<svg class="w-10 h-10" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#002970"/><path d="M12 30V18h7.5c3.2 0 5.3 1.7 5.3 4.3 0 2.7-2.1 4.4-5.3 4.4h-3.5V30H12zm4-6.7h3.2c1.2 0 1.9-.5 1.9-1.4 0-.9-.7-1.4-1.9-1.4H16v2.8z" fill="#00BAF2"/><path d="M27 30V21.5h3.6v1.4c.8-1 2-1.6 3.5-1.6 2.5 0 4.1 1.7 4.1 4.4V30h-3.8v-3.7c0-1.1-.6-1.8-1.6-1.8s-1.8.7-1.8 1.9V30H27z" fill="#FFFFFF"/></svg>`,
+    bhim: `<svg class="w-10 h-10" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#097939"/><path d="M16 14L28 24L16 34V14Z" fill="#FF9933"/><path d="M24 14L36 24L24 34V14Z" fill="#FFFFFF"/></svg>`
+};
+
+let upiRedirectTimer = null;
+
+function buildUpiDeepLink(appKey) {
+    const pa = encodeURIComponent({{ config.upi_id | tojson | safe }});
+    const pn = encodeURIComponent({{ config.upi_name | tojson | safe }});
+    const am = encodeURIComponent({{ plan.price | tojson | safe }});
+    const tr = encodeURIComponent('DH' + Date.now());
+    const tn = encodeURIComponent({{ plan.title | tojson | safe }});
+    const baseQuery = `pa=${pa}&pn=${pn}&am=${am}&cu=INR&tr=${tr}&tn=${tn}`;
+
+    if (appKey === 'phonepe') return `phonepe://pay?${baseQuery}`;
+    if (appKey === 'gpay') return `tez://upi/pay?${baseQuery}`;
+    if (appKey === 'paytm') return `paytmmp://pay?${baseQuery}`;
+    return `upi://pay?${baseQuery}`;
+}
+
+function startUpiRedirect(appKey, appLabel) {
+    if (upiRedirectTimer) clearTimeout(upiRedirectTimer);
+    document.getElementById('upi-modal-logo').innerHTML = UPI_LOGOS[appKey] || UPI_LOGOS.bhim;
+    document.getElementById('upi-redirect-title').textContent = `Redirecting to ${appLabel}...`;
+    document.getElementById('upi-redirect-modal').classList.remove('hidden');
+
+    const targetUrl = buildUpiDeepLink(appKey);
+    upiRedirectTimer = setTimeout(() => {
+        window.location.href = targetUrl;
+        upiRedirectTimer = setTimeout(() => {
+            document.getElementById('upi-redirect-modal').classList.add('hidden');
+            document.getElementById('qr-fallback-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 1200);
+    }, 2500);
+}
+
+function cancelUpiRedirect() {
+    if (upiRedirectTimer) clearTimeout(upiRedirectTimer);
+    document.getElementById('upi-redirect-modal').classList.add('hidden');
+}
+
 function showLoadingPopup() {
     document.getElementById('payment-loading-popup').classList.remove('hidden');
 }
@@ -704,7 +964,7 @@ function showLoadingPopup() {
 SUCCESS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <div class="max-w-xl mx-auto px-4 py-12 sm:py-16 text-center">
     <div class="glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/40 shadow-2xl">
-        <div class="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500 rounded-full flex items-center justify-center mx-auto text-emerald-400 text-4xl mb-6 shadow-2xl animate-bounce">
+        <div class="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500 rounded-full flex items-center justify-center mx-auto text-emerald-400 text-4xl mb-6 shadow-2xl">
             <i class="fa-solid fa-check"></i>
         </div>
         <h1 class="text-2xl font-black text-white">Payment Submitted!</h1>
@@ -718,7 +978,7 @@ SUCCESS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             <div class="flex justify-between"><span class="text-purple-400 font-semibold">Status:</span> <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-500/30">{{ order.status }}</span></div>
         </div>
         
-        <a href="/" class="inline-block px-8 py-3.5 rounded-xl shiny-btn text-white font-bold text-xs sm:text-sm shadow-lg border border-purple-400/40 transition">
+        <a href="/" class="btn-bold inline-block px-8 py-3.5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40">
             Return to Homepage
         </a>
     </div>
@@ -743,7 +1003,7 @@ ADMIN_LOGIN_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                 <label class="block text-xs font-bold uppercase tracking-wider text-purple-300 mb-2">Password</label>
                 <input type="password" name="password" required class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm focus:outline-none focus:border-purple-500 transition">
             </div>
-            <button type="submit" class="w-full py-3.5 rounded-xl shiny-btn text-white font-bold text-sm shadow-xl border border-purple-400/40 transition">
+            <button type="submit" class="btn-bold w-full py-3.5 px-5 shiny-btn text-white text-sm shadow-xl border border-purple-400/40">
                 LOGIN TO DASHBOARD
             </button>
         </form>
@@ -756,13 +1016,13 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
         <div>
             <h1 class="text-2xl sm:text-3xl font-black text-white">Admin Dashboard</h1>
-            <p class="text-purple-300/70 text-xs sm:text-sm">Manage payment orders & UTR verification.</p>
+            <p class="text-purple-300/70 text-xs sm:text-sm">Manage plan orders & UTR verification.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-            <a href="/" class="px-3.5 py-2 rounded-xl bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs font-semibold border border-purple-500/30 transition">
+            <a href="/" class="btn-bold px-4 py-2.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs border border-purple-500/30">
                 <i class="fa-solid fa-arrow-left mr-1"></i> Website
             </a>
-            <a href="/admin/logout" class="px-3.5 py-2 rounded-xl bg-red-950/80 hover:bg-red-900 text-red-200 text-xs font-semibold border border-red-500/30 transition">
+            <a href="/admin/logout" class="btn-bold px-4 py-2.5 bg-red-950/80 hover:bg-red-900 text-red-200 text-xs border border-red-500/30">
                 <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
             </a>
         </div>
@@ -788,7 +1048,7 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
     </div>
 
     <div class="glass-card rounded-2xl border border-purple-500/40 overflow-hidden shadow-2xl">
-        <div class="p-4 sm:p-5 border-b border-purple-900/50 font-bold text-white text-sm">Payment Orders & UTR Submissions</div>
+        <div class="p-4 sm:p-5 border-b border-purple-900/50 font-bold text-white text-sm">Plan Payment Orders & UTR Submissions</div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
@@ -826,13 +1086,13 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
                         </td>
                         <td class="p-3 sm:p-4 text-center">
                             <div class="flex items-center justify-center gap-1.5">
-                                <a href="/admin/order/status/{{ order.id }}/Approved" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition" title="Approve"><i class="fa-solid fa-check"></i></a>
-                                <a href="/admin/order/status/{{ order.id }}/Rejected" class="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition" title="Reject"><i class="fa-solid fa-xmark"></i></a>
+                                <a href="/admin/order/status/{{ order.id }}/Approved" class="btn-bold px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs" title="Approve"><i class="fa-solid fa-check"></i></a>
+                                <a href="/admin/order/status/{{ order.id }}/Rejected" class="btn-bold px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white text-xs" title="Reject"><i class="fa-solid fa-xmark"></i></a>
                             </div>
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="7" class="p-8 text-center text-purple-400/60">No payment orders submitted yet.</td></tr>
+                    <tr><td colspan="7" class="p-8 text-center text-purple-400/60">No plan payment orders submitted yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
