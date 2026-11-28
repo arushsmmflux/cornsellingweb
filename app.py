@@ -409,7 +409,7 @@ def send_telegram_notification(order_info):
             f"⏳ *Status:* Pending Verification"
         )
         try:
-            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": message, "parse_mode": "Markdown"}, timeout=5)
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": message, "parse_mode": "Markdown"}, timeout=4)
         except Exception as e:
             print("Telegram error:", e)
 
@@ -446,14 +446,22 @@ def demo_shorts_page():
     profile = get_or_create_user_profile()
     cfg = get_config()
     active_plans = Plan.query.filter_by(enabled=True).order_by(Plan.order_index.asc(), Plan.id.asc()).all()
+
+    like_counts_rows = db.session.query(DemoLike.plan_id, db.func.count(DemoLike.id)).group_by(DemoLike.plan_id).all()
+    like_counts_map = {pid: cnt for pid, cnt in like_counts_rows}
+
+    liked_plan_ids = {
+        row.plan_id for row in DemoLike.query.filter_by(user_uid=profile.uid).all()
+    }
+
     shorts_items = []
     short_idx = 0
     for p in active_plans:
         urls = [u.strip() for u in (p.demo_video_urls or '').split(',') if u.strip()]
         if not urls:
             continue
-        real_likes = DemoLike.query.filter_by(plan_id=p.id).count()
-        user_liked = DemoLike.query.filter_by(plan_id=p.id, user_uid=profile.uid).first() is not None
+        real_likes = like_counts_map.get(p.id, 0)
+        user_liked = p.id in liked_plan_ids
         for v_url in urls:
             sample_count = SAMPLE_SHORTS_COUNTS[short_idx % len(SAMPLE_SHORTS_COUNTS)]
             short_idx += 1
@@ -525,46 +533,71 @@ def payment_page(plan_id):
     cfg = get_config()
     plan_db = Plan.query.get_or_404(plan_id)
     plan = serialize_plan(plan_db)
+    wants_json = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in (request.headers.get('Accept') or '')
 
     if request.method == 'POST':
-        utr = request.form.get('utr', '').strip()
-        if not utr or len(utr) < 8:
-            flash('Please enter a valid UTR / Transaction Reference Number.', 'error')
+        try:
+            utr = (request.form.get('utr') or '').strip()
+            if not utr or len(utr) < 8:
+                msg = 'Please enter a valid UTR / Transaction Reference Number (at least 8 characters).'
+                if wants_json:
+                    return jsonify({"ok": False, "error": msg}), 400
+                flash(msg, 'error')
+                return redirect(url_for('payment_page', plan_id=plan_id))
+
+            file = request.files.get('screenshot')
+            if not file or file.filename == '':
+                msg = 'Please upload a valid payment screenshot.'
+                if wants_json:
+                    return jsonify({"ok": False, "error": msg}), 400
+                flash(msg, 'error')
+                return redirect(url_for('payment_page', plan_id=plan_id))
+
+            order_id = 'DOCKHIVE-' + datetime.utcnow().strftime('%Y%m%d%H%M%S') + '-' + str(plan_db.id)
+            upload_folder = os.path.join('/tmp', 'uploads') if os.environ.get('VERCEL') else os.path.join('static', 'uploads')
+            os.makedirs(upload_folder, exist_ok=True)
+            safe_name = re.sub(r'[^a-zA-Z0-9._-]', '_', file.filename)
+            filename = f"{order_id}_{safe_name}"
+            file.save(os.path.join(upload_folder, filename))
+
+            new_order = Order(
+                order_id=order_id,
+                user_uid=profile.uid,
+                plan_id=plan_db.id,
+                plan_name=plan_db.title,
+                amount=plan_db.price,
+                utr=utr,
+                screenshot=filename,
+                status='Pending'
+            )
+            db.session.add(new_order)
+            db.session.commit()
+
+            send_telegram_notification({
+                'order_id': order_id,
+                'user_uid': profile.uid,
+                'plan_name': plan_db.title,
+                'amount': plan_db.price,
+                'utr': utr
+            })
+
+            if wants_json:
+                return jsonify({
+                    "ok": True,
+                    "order_id": order_id,
+                    "status": "Pending",
+                    "redirect_url": url_for('profile_page')
+                }), 200
+
+            return redirect(url_for('payment_success', order_id=order_id))
+        except Exception as e:
+            db.session.rollback()
+            print("Payment submission error:", e)
+            msg = 'Could not save your payment submission due to a server error. Please try again.'
+            if wants_json:
+                return jsonify({"ok": False, "error": msg}), 500
+            flash(msg, 'error')
             return redirect(url_for('payment_page', plan_id=plan_id))
-
-        order_id = 'DOCKHIVE-' + datetime.utcnow().strftime('%Y%m%d%H%M%S') + '-' + str(plan_db.id)
-        screenshot_filename = None
-        if 'screenshot' in request.files:
-            file = request.files['screenshot']
-            if file and file.filename != '':
-                upload_folder = os.path.join('/tmp', 'uploads') if os.environ.get('VERCEL') else os.path.join('static', 'uploads')
-                os.makedirs(upload_folder, exist_ok=True)
-                safe_name = re.sub(r'[^a-zA-Z0-9._-]', '_', file.filename)
-                filename = f"{order_id}_{safe_name}"
-                file.save(os.path.join(upload_folder, filename))
-                screenshot_filename = filename
-
-        new_order = Order(
-            order_id=order_id,
-            user_uid=profile.uid,
-            plan_id=plan_db.id,
-            plan_name=plan_db.title,
-            amount=plan_db.price,
-            utr=utr,
-            screenshot=screenshot_filename,
-            status='Pending'
-        )
-        db.session.add(new_order)
-        db.session.commit()
-
-        send_telegram_notification({
-            'order_id': order_id,
-            'user_uid': profile.uid,
-            'plan_name': plan_db.title,
-            'amount': plan_db.price,
-            'utr': utr
-        })
-        return redirect(url_for('payment_success', order_id=order_id))
 
     return render_template_string(PAYMENT_HTML, config=cfg, plan=plan, upi_logos=OFFICIAL_UPI_LOGOS, profile=profile, active_nav='plans')
 
@@ -577,9 +610,10 @@ def payment_success(order_id):
 
 @app.route('/static/uploads/<filename>')
 def uploaded_file(filename):
-    if os.environ.get('VERCEL'):
-        return send_from_directory('/tmp/uploads', filename)
-    return send_from_directory('static/uploads', filename)
+    directory = '/tmp/uploads' if os.environ.get('VERCEL') else 'static/uploads'
+    resp = send_from_directory(directory, filename)
+    resp.headers['Cache-Control'] = 'public, max-age=86400'
+    return resp
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
@@ -721,13 +755,13 @@ BASE_HEAD = """
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>{{ config.site_name }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         html, body { background-color: #070112; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; touch-action: manipulation; }
-        .glass-card { background: rgba(19, 5, 42, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(168, 85, 247, 0.25); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4); }
+        .glass-card { background: rgba(18, 5, 40, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(139, 92, 246, 0.24); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 
         @keyframes continuousShine {
             0% { transform: translateX(-160%) rotate(25deg); }
@@ -741,34 +775,63 @@ BASE_HEAD = """
             left: -50%;
             width: 50%;
             height: 200%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-            animation: continuousShine 3.2s linear infinite;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent);
+            animation: continuousShine 3.6s linear infinite;
             pointer-events: none;
         }
-        .shiny-btn { background: linear-gradient(135deg, #9333ea 0%, #4f46e5 100%); }
-        .shiny-red-btn { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+        .shiny-btn { background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%); }
+        .shiny-red-btn { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); }
 
         .btn-bold {
             font-weight: 800;
-            letter-spacing: 0.025em;
+            letter-spacing: 0.02em;
             border-radius: 0.875rem;
-            transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            transition: transform 0.14s ease, filter 0.16s ease, opacity 0.16s ease;
         }
-        .btn-bold:hover { transform: translateY(-1px); filter: brightness(1.06); }
-        .btn-bold:active { transform: scale(0.98); }
+        .btn-bold:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.07); }
+        .btn-bold:active:not(:disabled) { transform: scale(0.98); }
+        .btn-bold:disabled { opacity: 0.55; cursor: not-allowed; }
 
         @keyframes subtleShake {
             0%, 100% { transform: translateX(0); }
             20%, 60% { transform: translateX(-3px); }
             40%, 80% { transform: translateX(3px); }
         }
-        .animate-shake { animation: subtleShake 2.4s ease-in-out infinite; }
+        .animate-shake { animation: subtleShake 2.6s ease-in-out infinite; }
 
         @keyframes popFadeIn {
-            from { opacity: 0; transform: scale(0.96); }
-            to { opacity: 1; transform: scale(1); }
+            from { opacity: 0; transform: translateY(8px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .pop-animate { animation: popFadeIn 0.22s ease-out forwards; }
+        .pop-animate { animation: popFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        @keyframes drawCheck {
+            0% { stroke-dashoffset: 48; }
+            100% { stroke-dashoffset: 0; }
+        }
+        @keyframes scaleRing {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .check-ring { animation: scaleRing 0.25s ease-out forwards; }
+        .check-path {
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: drawCheck 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+        }
+
+        .bottom-nav-bar {
+            padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+        }
+        .nav-pill {
+            position: relative;
+            transition: color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+        }
+        .nav-pill-active {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(37, 99, 235, 0.24));
+            border: 1px solid rgba(167, 139, 250, 0.42);
+            color: #ffffff;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col pb-24 antialiased selection:bg-purple-500 selection:text-white">
@@ -787,7 +850,7 @@ BASE_HEAD = """
     <main class="flex-grow">{% block content %}{% endblock %}</main>
 
     {% if active_nav != 'shorts' %}
-    <a href="{{ config.telegram_support }}" target="_blank" aria-label="Telegram Support" class="fixed bottom-20 right-4 sm:right-6 z-30 bg-blue-600 hover:bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-2xl transition transform hover:scale-105 active:scale-95 border border-blue-400/40">
+    <a href="{{ config.telegram_support }}" target="_blank" aria-label="Telegram Support" class="fixed bottom-24 right-4 sm:right-6 z-30 bg-blue-600 hover:bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-2xl transition transform hover:scale-105 active:scale-95 border border-blue-400/40">
         <i class="fa-brands fa-telegram"></i>
     </a>
     <footer class="glass-card border-t border-purple-900/60 py-6 mt-12 text-center text-xs md:text-sm text-purple-300/60 px-4">
@@ -795,24 +858,24 @@ BASE_HEAD = """
     </footer>
     {% endif %}
 
-    <!-- Fixed Bottom Navigation Bar (Flipkart-style Mobile & Desktop) -->
-    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-40 glass-card border-t border-purple-500/35 bg-[#0b021a]/95 backdrop-blur-lg">
-        <div class="max-w-3xl mx-auto grid grid-cols-4 px-2 py-1.5">
-            <a href="/" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'home' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-house text-base sm:text-lg mb-0.5"></i>
-                <span class="text-[11px] sm:text-xs leading-tight">Home</span>
+    <!-- Redesigned Fixed Bottom Navigation Bar -->
+    <nav aria-label="Primary Navigation" class="bottom-nav-bar fixed bottom-0 inset-x-0 z-40 border-t border-purple-500/30 bg-[#090216]/95 backdrop-blur-xl shadow-[0_-8px_28px_rgba(0,0,0,0.65)]">
+        <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5 px-2.5 pt-1.5">
+            <a href="/" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'home' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-house text-[15px] sm:text-base mb-0.5 {% if active_nav == 'home' %}text-purple-300{% endif %}"></i>
+                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">Home</span>
             </a>
-            <a href="/plans" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'plans' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-layer-group text-base sm:text-lg mb-0.5"></i>
-                <span class="text-[11px] sm:text-xs leading-tight">All Plans</span>
+            <a href="/plans" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'plans' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-layer-group text-[15px] sm:text-base mb-0.5 {% if active_nav == 'plans' %}text-blue-300{% endif %}"></i>
+                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">All Plans</span>
             </a>
-            <a href="/shorts" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'shorts' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-clapperboard text-base sm:text-lg mb-0.5"></i>
-                <span class="text-[11px] sm:text-xs leading-tight">Demo Shorts</span>
+            <a href="/shorts" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'shorts' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-clapperboard text-[15px] sm:text-base mb-0.5 {% if active_nav == 'shorts' %}text-purple-300{% endif %}"></i>
+                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">Demo Shorts</span>
             </a>
-            <a href="/profile" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors {% if active_nav == 'profile' %}text-purple-300 bg-purple-600/25 font-extrabold{% else %}text-purple-300/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-user text-base sm:text-lg mb-0.5"></i>
-                <span class="text-[11px] sm:text-xs leading-tight">My Profile</span>
+            <a href="/profile" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'profile' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-user text-[15px] sm:text-base mb-0.5 {% if active_nav == 'profile' %}text-blue-300{% endif %}"></i>
+                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">My Profile</span>
             </a>
         </div>
     </nav>
@@ -881,9 +944,9 @@ BASE_HEAD = """
 PLAN_CARD_GRID = """
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
     {% for plan in plans %}
-    <div class="glass-card rounded-3xl overflow-hidden border border-purple-500/30 hover:border-purple-400 transition-colors duration-200 flex flex-col group shadow-2xl">
+    <div class="glass-card rounded-3xl overflow-hidden border border-purple-500/30 hover:border-purple-400 transition-colors duration-150 flex flex-col group shadow-2xl">
         <div class="relative w-full h-56 sm:h-60 bg-black/90 flex items-center justify-center p-3 overflow-hidden border-b border-purple-950">
-            <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-md" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600'">
+            <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" decoding="async" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200 drop-shadow-md" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600'">
             <div class="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-lg shadow-lg tracking-wider flex items-center gap-1 border border-amber-400/40">
                 <i class="fa-solid fa-tag"></i> 70% OFF
             </div>
@@ -942,7 +1005,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
         <!-- Sample / Demo Purchase Notification Slider -->
         <div class="max-w-xl mx-auto pt-2">
-            <div id="sample-order-slider" class="glass-card rounded-2xl px-4 py-3 border border-purple-500/35 flex flex-col sm:flex-row items-center justify-between gap-2 text-left transition-opacity duration-300">
+            <div id="sample-order-slider" class="glass-card rounded-2xl px-4 py-3 border border-purple-500/35 flex flex-col sm:flex-row items-center justify-between gap-2 text-left transition-opacity duration-200">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
                     <p id="sample-order-text" class="text-xs sm:text-sm font-semibold text-white truncate">
@@ -998,7 +1061,7 @@ function updateSampleNotificationSlider() {
     setTimeout(() => {
         textEl.textContent = `${person} purchased ${plan.title} – ₹${plan.price}`;
         box.style.opacity = '1';
-    }, 180);
+    }, 150);
 }
 
 function checkPopupTimer() {
@@ -1031,7 +1094,7 @@ function closeOfferPopup() {
 
 updateSampleNotificationSlider();
 setInterval(updateSampleNotificationSlider, 4500);
-setInterval(checkPopupTimer, 10000);
+setInterval(checkPopupTimer, 15000);
 </script>
 """)
 
@@ -1052,7 +1115,7 @@ DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     </a>
     <div class="glass-card rounded-3xl p-5 sm:p-8 md:p-10 border border-purple-500/40 flex flex-col gap-8 shadow-2xl">
         <div class="w-full rounded-2xl overflow-hidden border border-purple-500/40 h-72 sm:h-96 bg-black/90 flex items-center justify-center p-3 relative">
-            <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" class="w-full h-full object-contain drop-shadow-2xl" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800'">
+            <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" decoding="async" class="w-full h-full object-contain drop-shadow-2xl" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800'">
             <div class="absolute top-4 left-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black uppercase px-3 py-1.5 rounded-xl shadow-lg border border-amber-400/40">
                 <i class="fa-solid fa-tag mr-1"></i> 70% OFF Deal
             </div>
@@ -1102,7 +1165,7 @@ DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             <div class="flex flex-col gap-2">
                 <span class="text-xs font-bold text-purple-300 uppercase tracking-wider">Demo Video {{ loop.index }}</span>
                 <div class="w-full rounded-2xl overflow-hidden border border-purple-500/30 bg-black flex items-center justify-center shadow-2xl">
-                    <video controls controlsList="nodownload" oncontextmenu="return false;" preload="metadata" class="w-full max-h-[450px] object-contain focus:outline-none">
+                    <video controls controlsList="nodownload" oncontextmenu="return false;" preload="metadata" playsinline class="w-full max-h-[450px] object-contain focus:outline-none">
                         <source src="{{ v_url }}" type="video/mp4">
                     </video>
                 </div>
@@ -1166,6 +1229,7 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                             data-fallback="{{ app_info.fallback_url }}"
                             alt="{{ app_info.label }} logo"
                             loading="eager"
+                            decoding="async"
                             referrerpolicy="no-referrer"
                             class="w-full h-full object-contain"
                             onerror="handleUpiLogoError(this, '{{ app_info.label }}');"
@@ -1182,7 +1246,7 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         <div id="qr-fallback-box" class="my-6 text-center bg-purple-950/60 p-5 rounded-2xl border border-purple-500/30">
             <p class="text-xs font-semibold text-purple-300 mb-3">Scan QR code using GPay, PhonePe, Paytm, or BHIM</p>
             <div class="inline-block bg-white p-4 rounded-2xl shadow-xl">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=upi://pay?pa={{ config.upi_id | urlencode }}%26pn={{ config.upi_name | urlencode }}%26am={{ plan.price }}%26cu=INR" alt="UPI QR Code" loading="eager" width="224" height="224" class="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-xl block object-contain" style="image-rendering: crisp-edges;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=upi://pay?pa={{ config.upi_id | urlencode }}%26pn={{ config.upi_name | urlencode }}%26am={{ plan.price }}%26cu=INR" alt="UPI QR Code" loading="eager" decoding="async" width="224" height="224" class="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-xl block object-contain" style="image-rendering: crisp-edges;">
             </div>
             <div class="mt-3 flex items-center justify-center gap-2">
                 <span class="text-xs sm:text-sm font-mono text-purple-200 bg-purple-900/60 px-3 py-2 rounded-xl border border-purple-500/30 truncate max-w-[220px]">{{ config.upi_id }}</span>
@@ -1196,16 +1260,16 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             {{ config.payment_instructions }}
         </div>
 
-        <form id="payment-form" action="/payment/{{ plan.id }}" method="POST" enctype="multipart/form-data" class="space-y-5" onsubmit="showLoadingPopup()">
+        <form id="payment-form" action="/payment/{{ plan.id }}" method="POST" enctype="multipart/form-data" class="space-y-5" onsubmit="handlePaymentSubmit(event)">
             <div>
                 <label class="block text-xs sm:text-sm font-bold text-purple-200 mb-2">12-Digit UTR / Transaction Reference Number *</label>
-                <input type="text" name="utr" required placeholder="e.g. 432156789012" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm focus:outline-none focus:border-purple-500 transition font-mono">
+                <input type="text" id="utr-input" name="utr" required minlength="8" placeholder="e.g. 432156789012" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm focus:outline-none focus:border-purple-500 transition font-mono">
             </div>
             <div>
                 <label class="block text-xs sm:text-sm font-bold text-purple-200 mb-2">Upload Payment Screenshot *</label>
-                <input type="file" name="screenshot" accept="image/*" required class="w-full px-3 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-xs text-purple-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-800 file:text-white hover:file:bg-purple-700 transition">
+                <input type="file" id="screenshot-input" name="screenshot" accept="image/*" required class="w-full px-3 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-xs text-purple-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-800 file:text-white hover:file:bg-purple-700 transition">
             </div>
-            <button type="submit" class="btn-bold w-full py-4 px-5 shiny-btn text-white text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
+            <button type="submit" id="submit-payment-btn" class="btn-bold w-full py-4 px-5 shiny-btn text-white text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
                 <i class="fa-solid fa-check-circle text-amber-300"></i> SUBMIT PAYMENT DETAILS
             </button>
         </form>
@@ -1253,12 +1317,47 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     </div>
 </div>
 
-<!-- Glassmorphism Payment Submitting Popup -->
-<div id="payment-loading-popup" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="glass-card max-w-sm w-full rounded-3xl p-8 border border-purple-500/40 text-center flex flex-col items-center gap-4 shadow-2xl">
-        <div class="w-14 h-14 border-4 border-purple-900 border-t-emerald-400 rounded-full animate-spin"></div>
-        <h3 class="text-xl font-bold text-white">Payment Submitting...</h3>
-        <p class="text-xs text-purple-300/80">Please wait while we record and verify your transaction.</p>
+<!-- Step 1: Submitting Loading Popup -->
+<div id="payment-loading-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-8 border border-purple-500/45 text-center flex flex-col items-center gap-4 shadow-2xl pop-animate">
+        <div class="w-14 h-14 border-4 border-purple-900 border-t-purple-400 rounded-full animate-spin"></div>
+        <h3 class="text-xl font-black text-white">Submitting Your Payment...</h3>
+        <p class="text-xs sm:text-sm text-purple-200/80">Please wait while we securely record your payment details.</p>
+    </div>
+</div>
+
+<!-- Step 2A: Payment Success Popup with Animated Green Checkmark -->
+<div id="payment-success-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-7 border border-emerald-500/45 text-center flex flex-col items-center gap-4 shadow-2xl pop-animate">
+        <div class="check-ring w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center">
+            <svg class="w-9 h-9 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path class="check-path" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </div>
+        <h3 class="text-xl font-black text-white">Payment Submitted Successfully!</h3>
+        <p class="text-xs sm:text-sm text-purple-100/85 leading-relaxed">
+            Your payment details have been submitted successfully. Your payment is now pending verification.
+        </p>
+        <p id="success-order-ref" class="text-[11px] font-mono text-emerald-300 bg-emerald-950/60 px-3 py-1 rounded-lg border border-emerald-500/30 hidden"></p>
+        <button type="button" id="payment-done-btn" onclick="finishPaymentSuccess()" class="btn-bold w-full py-3.5 px-5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm shadow-lg border border-emerald-400/40 mt-1">
+            Done
+        </button>
+    </div>
+</div>
+
+<!-- Step 2B: Payment Error Popup -->
+<div id="payment-error-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-7 border border-red-500/45 text-center flex flex-col items-center gap-4 shadow-2xl pop-animate">
+        <div class="w-14 h-14 rounded-full bg-red-500/15 border border-red-400/40 flex items-center justify-center text-red-400 text-2xl">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 class="text-xl font-black text-white">Submission Failed</h3>
+        <p id="payment-error-message" class="text-xs sm:text-sm text-red-200/90 leading-relaxed">
+            Unable to submit payment details. Please check your inputs and try again.
+        </p>
+        <button type="button" onclick="closePaymentErrorPopup()" class="btn-bold w-full py-3 px-5 bg-red-600 hover:bg-red-500 text-white text-sm shadow-lg border border-red-400/40">
+            Try Again
+        </button>
     </div>
 </div>
 
@@ -1271,6 +1370,8 @@ const PLAN_TITLE_VAL = {{ plan.title | tojson | safe }};
 
 let upiTimer = null;
 let upiDetectTimer = null;
+let isSubmittingPayment = false;
+let nextSuccessRedirect = '/profile';
 
 function handleUpiLogoError(imgEl, label) {
     const fb = imgEl.getAttribute('data-fallback');
@@ -1373,8 +1474,78 @@ function cancelUpiRedirect() {
     document.getElementById('upi-redirect-modal').classList.add('hidden');
 }
 
-function showLoadingPopup() {
+function showPaymentErrorPopup(msg) {
+    document.getElementById('payment-loading-popup').classList.add('hidden');
+    document.getElementById('payment-success-popup').classList.add('hidden');
+    document.getElementById('payment-error-message').textContent = msg || 'Unable to submit payment details. Please try again.';
+    document.getElementById('payment-error-popup').classList.remove('hidden');
+}
+
+function closePaymentErrorPopup() {
+    document.getElementById('payment-error-popup').classList.add('hidden');
+}
+
+function finishPaymentSuccess() {
+    window.location.href = nextSuccessRedirect;
+}
+
+async function handlePaymentSubmit(e) {
+    e.preventDefault();
+    if (isSubmittingPayment) return;
+
+    const form = e.currentTarget;
+    const submitBtn = document.getElementById('submit-payment-btn');
+    const utrVal = (document.getElementById('utr-input').value || '').trim();
+    const fileInput = document.getElementById('screenshot-input');
+
+    if (utrVal.length < 8) {
+        showPaymentErrorPopup('Please enter a valid UTR / Transaction Reference Number (at least 8 characters).');
+        return;
+    }
+    if (!fileInput.files || !fileInput.files.length) {
+        showPaymentErrorPopup('Please select a payment screenshot before submitting.');
+        return;
+    }
+
+    isSubmittingPayment = true;
+    submitBtn.disabled = true;
     document.getElementById('payment-loading-popup').classList.remove('hidden');
+
+    try {
+        const formData = new FormData(form);
+        const res = await fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+
+        const data = await res.json().catch(() => ({}));
+        document.getElementById('payment-loading-popup').classList.add('hidden');
+
+        if (!res.ok || !data.ok) {
+            isSubmittingPayment = false;
+            submitBtn.disabled = false;
+            showPaymentErrorPopup(data.error || 'Payment submission could not be confirmed by the server.');
+            return;
+        }
+
+        if (data.order_id) {
+            const refEl = document.getElementById('success-order-ref');
+            refEl.textContent = 'Order ID: ' + data.order_id;
+            refEl.classList.remove('hidden');
+        }
+        if (data.redirect_url) {
+            nextSuccessRedirect = data.redirect_url;
+        }
+        document.getElementById('payment-success-popup').classList.remove('hidden');
+    } catch (err) {
+        isSubmittingPayment = false;
+        submitBtn.disabled = false;
+        showPaymentErrorPopup('Network error while submitting payment. Please check your connection and try again.');
+    }
 }
 </script>
 """)
@@ -1396,7 +1567,6 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         scroll-snap-align: start;
         scroll-snap-stop: always;
         transform: translateZ(0);
-        will-change: transform;
     }
 </style>
 
@@ -1407,16 +1577,16 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         <div class="reel-slide relative flex items-center justify-center bg-black select-none">
             <video
                 data-plan-id="{{ item.plan_id }}"
+                data-src="{{ item.video_url }}"
                 src="{{ item.video_url }}"
                 playsinline
                 webkit-playsinline
                 loop
-                autoplay
                 muted
-                preload="auto"
+                preload="{% if loop.index0 == 0 %}auto{% else %}metadata{% endif %}"
                 oncontextmenu="return false;"
                 onclick="togglePlayPause(this)"
-                class="reels-video w-full h-full object-cover will-change-transform"
+                class="reels-video w-full h-full object-contain bg-black"
             ></video>
 
             <!-- Minimal Right Thumbs-Up Control -->
@@ -1461,13 +1631,17 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
     let activeIndex = 0;
 
-    function playOnly(idx) {
+    function applyPlaybackState(idx) {
         activeIndex = Math.max(0, Math.min(videos.length - 1, idx));
+        const nextIdx = activeIndex + 1;
+
         videos.forEach((vid, i) => {
             if (i === activeIndex) {
+                vid.preload = 'auto';
                 vid.play().catch(() => {});
             } else {
                 vid.pause();
+                vid.preload = (i === nextIdx) ? 'auto' : 'metadata';
             }
         });
     }
@@ -1476,13 +1650,15 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         entries.forEach((entry) => {
             if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
                 const idx = videos.indexOf(entry.target);
-                if (idx !== -1) playOnly(idx);
+                if (idx !== -1 && idx !== activeIndex) {
+                    applyPlaybackState(idx);
+                }
             }
         });
     }, { root: viewport, threshold: [0.7] });
 
     videos.forEach((v) => io.observe(v));
-    playOnly(0);
+    applyPlaybackState(0);
 
     let scrollLock = false;
     function goToSlide(targetIdx) {
@@ -1490,14 +1666,13 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         const clamped = Math.max(0, Math.min(videos.length - 1, targetIdx));
         if (clamped === activeIndex) return;
         scrollLock = true;
-        activeIndex = clamped;
+        applyPlaybackState(clamped);
         viewport.scrollTo({ top: clamped * viewport.clientHeight, behavior: 'smooth' });
-        playOnly(clamped);
-        setTimeout(() => { scrollLock = false; }, 260);
+        setTimeout(() => { scrollLock = false; }, 220);
     }
 
     viewport.addEventListener('wheel', (e) => {
-        if (Math.abs(e.deltaY) < 12) return;
+        if (Math.abs(e.deltaY) < 14) return;
         e.preventDefault();
         goToSlide(activeIndex + (e.deltaY > 0 ? 1 : -1));
     }, { passive: false });
@@ -1510,7 +1685,7 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     viewport.addEventListener('touchend', (e) => {
         if (!e.changedTouches.length) return;
         const diff = touchY - e.changedTouches[0].clientY;
-        if (Math.abs(diff) > 40) {
+        if (Math.abs(diff) > 42) {
             goToSlide(activeIndex + (diff > 0 ? 1 : -1));
         }
     }, { passive: true });
@@ -1550,7 +1725,7 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     <!-- User Identity Card -->
     <div class="glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/40 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl">
         <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-            <img src="{{ avatar_url }}" alt="{{ profile.display_name }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-purple-950 border border-purple-400/40 p-1 shrink-0">
+            <img src="{{ avatar_url }}" alt="{{ profile.display_name }}" loading="lazy" decoding="async" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-purple-950 border border-purple-400/40 p-1 shrink-0">
             <div class="space-y-1">
                 <h1 id="profile-username-display" class="text-2xl sm:text-3xl font-black text-white">{{ profile.display_name }}</h1>
                 <p class="text-xs sm:text-sm font-mono text-purple-300">UID: <strong class="text-white">{{ profile.uid }}</strong></p>
