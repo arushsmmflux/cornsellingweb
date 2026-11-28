@@ -1,26 +1,28 @@
 import os
+import re
+import random
 import requests
 from datetime import datetime
-from flask import Flask, render_template_string, request, redirect, url_for, session, flash, send_from_directory
+from flask import Flask, render_template_string, request, redirect, url_for, session, flash, send_from_directory, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'nexus_secure_secret_key_2026')
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dockhive_secure_secret_key_2026')
 
-# Vercel Read-Only File System Fix for SQLite
+# Read-only / ephemeral filesystem fallback for SQLite
 if os.environ.get('VERCEL'):
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:////tmp/nexus_plans.db'
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:////tmp/dockhive_plans.db'
 else:
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///nexus_plans.db')
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///dockhive_plans.db')
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
 # ==========================================
-# 🛠️ EDITABLE CONFIGURATION
+# 🛠️ INITIAL CONFIGURATION & SAMPLE DATA
 # ==========================================
-SITE_CONFIG = {
+DEFAULT_CONFIG = {
     'site_name': 'DockHive',
     'site_caption': 'Master High-Income Skills & Curated Masterclasses',
     'upi_id': 'nexuspayments@oksbi',
@@ -29,6 +31,25 @@ SITE_CONFIG = {
     'telegram_bot_token': '',
     'telegram_chat_id': '',
     'payment_instructions': '1. Pay via UPI App or Scan QR directly to the UPI ID\n2. Copy the 12-digit UTR/Ref Number after completing payment\n3. Upload payment screenshot and UTR below for instant verification'
+}
+
+OFFICIAL_UPI_LOGOS = {
+    'phonepe': {
+        'label': 'PhonePe',
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/5/5f/PhonePe_Logo.svg'
+    },
+    'gpay': {
+        'label': 'Google Pay',
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/f/f2/Google_Pay_Logo.svg'
+    },
+    'paytm': {
+        'label': 'Paytm',
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/2/24/Paytm_Logo_%28standalone%29.svg'
+    },
+    'bhim': {
+        'label': 'BHIM / Other UPI Apps',
+        'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/f/f9/BHIM_logo.svg'
+    }
 }
 
 SAMPLE_NAMES = [
@@ -54,166 +75,110 @@ SAMPLE_NAMES = [
     "Raghav Bhardwaj", "Milan Parmar", "Himanshu Sahu", "Shreyansh Jain", "Anurag Chandel"
 ]
 
-# 📦 ALL PLANS & CONTENT (10 Plans including Plan 10 Placeholder)
-MASTER_PLANS = [
+SAMPLE_SHORTS_COUNTS = ["12.6K", "18.8K", "14.2K", "21.5K", "16.9K", "15.4K", "19.3K", "23.1K", "13.8K", "17.7K"]
+
+SEED_PLANS = [
     {
-        "id": 1,
         "title": "Ultimate Masterclass Pack 1",
         "price": 49,
         "videos_count": "50000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/Fb6S1mYg/course1.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙎𝙐𝙉𝘿𝘼𝙔 ✅",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791607740001-dfef0130-88bb-4ca0-948d-b857ba8fc867.mp4",
-            "https://videotourl.com/videos/1791607674607-203922d8-e261-4085-90fc-4be2fd62a6fb.mp4",
-            "https://videotourl.com/videos/1791607662133-116f8c11-861a-4d4c-94a4-411fbd79a4f4.mp4",
-            "https://videotourl.com/videos/1791607553470-a87b7709-29e5-449b-89d2-49ce97c8e367.mp4",
-            "https://videotourl.com/videos/1791607607288-b1cc3341-7d49-473e-8544-840992806dab.mp4",
-            "https://videotourl.com/videos/1791607585444-8a7d8e39-2917-4d23-949e-c048fcbacb2f.mp4",
-            "https://videotourl.com/videos/1791607617748-9c8da0dd-313e-4a4d-862b-7ccf034383b7.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791607740001-dfef0130-88bb-4ca0-948d-b857ba8fc867.mp4,https://videotourl.com/videos/1791607674607-203922d8-e261-4085-90fc-4be2fd62a6fb.mp4",
+        "enabled": True
     },
     {
-        "id": 2,
         "title": "Exclusive Video Bundle 2",
         "price": 49,
         "videos_count": "45000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/ZRqKVvRQ/course2.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙎𝙐𝙉𝘿𝘼𝙔 ✅",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791609530271-d1845e11-78bd-4465-a0e3-3e0dd57fb424.mp4",
-            "https://videotourl.com/videos/1791610410648-c50ab2d2-b1b2-4998-8f5f-43a5f719b603.mp4",
-            "https://videotourl.com/videos/1791609652325-1646ca32-e73f-4a5a-9874-a0f4e401c6bb.mp4",
-            "https://videotourl.com/videos/1791609624603-358124e2-dbc4-43b2-9772-e18c1df57397.mp4",
-            "https://videotourl.com/videos/1791609569957-a7ce2e8a-e185-4dc6-893c-298a2d9c1b4c.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791609530271-d1845e11-78bd-4465-a0e3-3e0dd57fb424.mp4,https://videotourl.com/videos/1791610410648-c50ab2d2-b1b2-4998-8f5f-43a5f719b603.mp4",
+        "enabled": True
     },
     {
-        "id": 3,
         "title": "Premium Creator Pack 3",
         "price": 49,
         "videos_count": "70000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/21H7BGM2/course3.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙎𝙐𝙉𝘿𝘼𝙔 ✅",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791598226633-9d219b40-bf0b-4774-b493-6449c47d5ef1.mp4",
-            "https://videotourl.com/videos/1791598035486-79178a34-a631-49d2-870e-ff3425f1c058.mp4",
-            "https://videotourl.com/videos/1791611314862-1e0e5b81-0a04-436a-9749-4f5e9115404f.mp4",
-            "https://videotourl.com/videos/1791598059935-f6722923-e315-4b97-aaeb-e7b0af379f2b.mp4",
-            "https://videotourl.com/videos/1791598126801-a117ace0-e399-46e6-b697-0d3da6efeedd.mp4",
-            "https://videotourl.com/videos/1791598104865-7bca6c3f-db24-465d-9688-d153131af1e5.mp4",
-            "https://videotourl.com/videos/1791598207010-15f8101c-d87e-4e83-bd6a-43a333204662.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791598226633-9d219b40-bf0b-4774-b493-6449c47d5ef1.mp4,https://videotourl.com/videos/1791598035486-79178a34-a631-49d2-870e-ff3425f1c058.mp4",
+        "enabled": True
     },
     {
-        "id": 4,
         "title": "Pro Video Collection 4",
         "price": 69,
         "videos_count": "40000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/QF2v05qK/course4.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙎𝙐𝙉𝘿𝘼𝙔 ✅",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791598317965-12b2368c-6035-4e43-b708-df28bcd246b6.mp4",
-            "https://videotourl.com/videos/1791609986226-0b727823-bf05-42b7-80e8-c949f04b95ab.mp4",
-            "https://videotourl.com/videos/1791598333066-6d6fc74f-945c-4641-99d1-d862e59790d4.mp4",
-            "https://videotourl.com/videos/1791598348006-882fbe39-db59-4bb7-8636-1c2645fb93c0.mp4",
-            "https://videotourl.com/videos/1791611260635-789f7a13-25cd-4204-8ffc-455168319040.mp4",
-            "https://videotourl.com/videos/1791598360862-d0ddd962-c4e7-4c98-a860-d360bf6779f8.mp4",
-            "https://videotourl.com/videos/1791601968259-cb7b49a5-a8c5-45f9-9156-e08f71b052d0.mp4",
-            "https://videotourl.com/videos/1791598382840-4245fa8e-38f8-4737-8bb9-a2b8641a3d0f.mp4",
-            "https://videotourl.com/videos/1791598397313-ff9dd5ef-d489-4715-a2ca-a71c8923f162.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791598317965-12b2368c-6035-4e43-b708-df28bcd246b6.mp4,https://videotourl.com/videos/1791609986226-0b727823-bf05-42b7-80e8-c949f04b95ab.mp4",
+        "enabled": True
     },
     {
-        "id": 5,
         "title": "Advanced Media Pack 5",
         "price": 58,
         "videos_count": "30000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/5X0hc5dd/course5.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙎𝙐𝙉𝘿𝘼𝙔 ✅",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791609855846-9b6bac98-1fcf-4d60-b612-3e5abaf6be7e.mp4",
-            "https://videotourl.com/videos/1791614058029-1220e2df-44c4-467d-bbd7-755af32ada0c.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791609855846-9b6bac98-1fcf-4d60-b612-3e5abaf6be7e.mp4,https://videotourl.com/videos/1791614058029-1220e2df-44c4-467d-bbd7-755af32ada0c.mp4",
+        "enabled": True
     },
     {
-        "id": 6,
         "title": "Starter Creators Pack 6",
         "price": 39,
         "videos_count": "56000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/HLw36KQ4/course6.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙎𝙐𝙉𝘿𝘼𝙔 ✅",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791611037316-4db456f2-f82c-4468-9f48-381341ed6e55.mp4",
-            "https://videotourl.com/videos/1791611085614-c863517b-d989-4d6f-b6ef-d23db0b73f5a.mp4",
-            "https://videotourl.com/videos/1791611220352-ba6538bc-4db1-401e-81f7-88c53824e27f.mp4",
-            "https://videotourl.com/videos/1791609479203-02acf86c-6132-4bc2-8041-9f43ab529748.mp4",
-            "https://videotourl.com/videos/1791611168222-86d679dd-8a24-46fb-8b06-d59cc97e84c2.mp4",
-            "https://videotourl.com/videos/1791611005214-c25159ac-d514-4eff-8061-a25465ff6eba.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791611037316-4db456f2-f82c-4468-9f48-381341ed6e55.mp4,https://videotourl.com/videos/1791611085614-c863517b-d989-4d6f-b6ef-d23db0b73f5a.mp4",
+        "enabled": True
     },
     {
-        "id": 7,
         "title": "Mega Creator Bundle 7",
         "price": 49,
         "videos_count": "67000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/9kKCd6ZF/course7.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙎𝙐𝙉𝘿𝘼𝙔 ✅",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791611423923-36dbbbf3-84c1-4754-a7e4-dc05798eaa03.mp4",
-            "https://videotourl.com/videos/1791611350514-052fe889-5ac7-4446-91ef-2f928070e131.mp4",
-            "https://videotourl.com/videos/1791609591492-b5b0f616-27c5-436f-9aa9-e70720337677.mp4",
-            "https://videotourl.com/videos/1791609952353-7ee9382f-6db6-4c43-86ed-c8f418a3282c.mp4",
-            "https://videotourl.com/videos/1791609450717-98fd3d4d-533c-46fc-a290-9f9f937b6721.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791611423923-36dbbbf3-84c1-4754-a7e4-dc05798eaa03.mp4,https://videotourl.com/videos/1791611350514-052fe889-5ac7-4446-91ef-2f928070e131.mp4",
+        "enabled": True
     },
     {
-        "id": 8,
         "title": "Elite Video Library 8",
         "price": 49,
         "videos_count": "18000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/C5KZBm7f/course8.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791611713436-2f106a4b-9ee1-4d9b-8e06-c30a0fe309e7.mp4",
-            "https://videotourl.com/videos/1791611779829-f05b75a9-65c7-441d-ad89-5d5f15301b01.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791611713436-2f106a4b-9ee1-4d9b-8e06-c30a0fe309e7.mp4,https://videotourl.com/videos/1791611779829-f05b75a9-65c7-441d-ad89-5d5f15301b01.mp4",
+        "enabled": True
     },
     {
-        "id": 9,
         "title": "Super Viral Pack 9",
         "price": 69,
         "videos_count": "70000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/qFhKnzcH/course9.jpg",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍\n4. 𝙉𝙀𝙒 𝙑𝙄𝘿𝙀𝙊𝙎 𝙐𝙋𝙇𝙊𝘼𝘿𝙀𝘿 𝙀𝙑𝙀𝙍𝙔 𝙁𝙍𝙄𝘿𝘼𝙔 ✅.",
-        "demo_videos": [
-            "https://videotourl.com/videos/1791611593469-187437c5-8f84-41c6-afa1-3d61feb9ff72.mp4",
-            "https://videotourl.com/videos/1791611552865-c2cf6f7d-1544-4c34-9bdb-5e5fb2092584.mp4"
-        ]
+        "demo_video_urls": "https://videotourl.com/videos/1791611593469-187437c5-8f84-41c6-afa1-3d61feb9ff72.mp4,https://videotourl.com/videos/1791611552865-c2cf6f7d-1544-4c34-9bdb-5e5fb2092584.mp4",
+        "enabled": True
     },
     {
-        "id": 10,
         "title": "Plan 10 Placeholder",
         "price": 99,
         "videos_count": "10000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/5X0hc5dd/logo.png",
         "description": "1. 𝙔𝙊𝙐 𝘾𝘼𝙉 𝙎𝘼𝙑𝙀 𝙄𝙉 𝙂𝘼𝙇𝙇𝙀𝙍𝙔 ✅\n2. 𝙉𝙊 𝘼𝙉𝙔 𝘼𝘿𝙎 ❌\n3. 𝙃𝙄𝙂𝙃 𝙌𝙐𝘼𝙇𝙄𝙏𝙔 𝙑𝙄𝘿𝙀𝙊𝙎 😍",
-        "demo_videos": [
-            "https://www.w3schools.com/html/mov_bbb.mp4"
-        ]
+        "demo_video_urls": "https://www.w3schools.com/html/mov_bbb.mp4",
+        "enabled": True
     }
 ]
-# ==========================================
 
 # --- DATABASE MODELS ---
 class Admin(db.Model):
@@ -221,15 +186,49 @@ class Admin(db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(200), nullable=False)
 
+class Setting(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(100), unique=True, nullable=False)
+    value = db.Column(db.Text, nullable=True)
+
+class Plan(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    price = db.Column(db.Integer, nullable=False, default=49)
+    original_price = db.Column(db.Integer, nullable=False, default=88)
+    videos_count = db.Column(db.String(50), nullable=False, default="50000+")
+    validity = db.Column(db.String(100), nullable=False, default="180 days")
+    image_url = db.Column(db.String(500), nullable=False)
+    demo_video_urls = db.Column(db.Text, nullable=True)
+    enabled = db.Column(db.Boolean, default=True)
+    order_index = db.Column(db.Integer, default=0)
+
+class UserProfile(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    uid = db.Column(db.String(8), unique=True, nullable=False, index=True)
+    display_name = db.Column(db.String(120), nullable=False)
+    avatar_seed = db.Column(db.String(32), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     order_id = db.Column(db.String(50), unique=True, nullable=False)
+    user_uid = db.Column(db.String(8), nullable=True, index=True)
+    plan_id = db.Column(db.Integer, db.ForeignKey('plan.id'), nullable=True)
     plan_name = db.Column(db.String(200), nullable=False)
     amount = db.Column(db.Integer, nullable=False)
     utr = db.Column(db.String(50), nullable=False)
     screenshot = db.Column(db.String(500), nullable=True)
     status = db.Column(db.String(20), default='Pending')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class DemoLike(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    plan_id = db.Column(db.Integer, db.ForeignKey('plan.id', ondelete='CASCADE'), nullable=False)
+    user_uid = db.Column(db.String(8), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint('plan_id', 'user_uid', name='uq_plan_user_like'),)
 
 class Analytics(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -238,19 +237,87 @@ class Analytics(db.Model):
 with app.app_context():
     db.create_all()
     if not Admin.query.filter_by(username='arushdev').first():
-        hashed_pw = generate_password_hash('arush300')
-        db.session.add(Admin(username='arushdev', password_hash=hashed_pw))
+        db.session.add(Admin(username='arushdev', password_hash=generate_password_hash('arush300')))
+    for k, v in DEFAULT_CONFIG.items():
+        if not Setting.query.filter_by(key=k).first():
+            db.session.add(Setting(key=k, value=v))
+    if Plan.query.count() == 0:
+        for idx, item in enumerate(SEED_PLANS):
+            orig = round(item['price'] * 1.80)
+            db.session.add(Plan(
+                title=item['title'],
+                description=item['description'],
+                price=item['price'],
+                original_price=orig,
+                videos_count=item['videos_count'],
+                validity=item['validity'],
+                image_url=item['image_url'],
+                demo_video_urls=item['demo_video_urls'],
+                enabled=item['enabled'],
+                order_index=idx
+            ))
     if not Analytics.query.first():
         db.session.add(Analytics(total_visits=1))
     db.session.commit()
 
+def get_config():
+    cfg = DEFAULT_CONFIG.copy()
+    for row in Setting.query.all():
+        if row.value is not None:
+            cfg[row.key] = row.value
+    return cfg
+
+def is_valid_upi_id(upi_str):
+    return bool(re.match(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$', (upi_str or '').strip()))
+
+def generate_unique_8digit_uid():
+    for _ in range(100):
+        candidate = str(random.randint(10000000, 99999999))
+        if not UserProfile.query.filter_by(uid=candidate).first():
+            return candidate
+    return str(int(datetime.utcnow().timestamp() * 1000))[-8:]
+
+def get_or_create_user_profile():
+    uid = session.get('dockhive_uid')
+    profile = None
+    if uid:
+        profile = UserProfile.query.filter_by(uid=uid).first()
+    if not profile:
+        new_uid = generate_unique_8digit_uid()
+        display_name = random.choice(SAMPLE_NAMES)
+        avatar_seed = f"{display_name.replace(' ', '')}_{new_uid}"
+        profile = UserProfile(uid=new_uid, display_name=display_name, avatar_seed=avatar_seed)
+        db.session.add(profile)
+        db.session.commit()
+        session['dockhive_uid'] = profile.uid
+        session.permanent = True
+    return profile
+
+def serialize_plan(plan):
+    demo_list = [u.strip() for u in (plan.demo_video_urls or '').split(',') if u.strip()]
+    return {
+        "id": plan.id,
+        "title": plan.title,
+        "description": plan.description,
+        "price": plan.price,
+        "original_price": plan.original_price or round(plan.price * 1.80),
+        "videos_count": plan.videos_count,
+        "validity": plan.validity,
+        "image_url": plan.image_url,
+        "demo_video_urls": plan.demo_video_urls or "",
+        "demo_videos": demo_list,
+        "enabled": plan.enabled
+    }
+
 def send_telegram_notification(order_info):
-    token = SITE_CONFIG['telegram_bot_token'].strip()
-    chat_id = SITE_CONFIG['telegram_chat_id'].strip()
+    cfg = get_config()
+    token = (cfg.get('telegram_bot_token') or '').strip()
+    chat_id = (cfg.get('telegram_chat_id') or '').strip()
     if token and chat_id:
         message = (
             f"🚨 *New Payment Submission!* 🚨\n\n"
             f"🆔 *Order ID:* `{order_info['order_id']}`\n"
+            f"👤 *User UID:* `{order_info.get('user_uid', 'N/A')}`\n"
             f"📦 *Plan:* {order_info['plan_name']}\n"
             f"💰 *Amount:* ₹{order_info['amount']}\n"
             f"🔢 *UTR Number:* `{order_info['utr']}`\n"
@@ -264,82 +331,159 @@ def send_telegram_notification(order_info):
 # --- ROUTES ---
 @app.route('/')
 def index():
+    profile = get_or_create_user_profile()
     analytics = Analytics.query.first()
     if analytics:
         analytics.total_visits += 1
         db.session.commit()
-    
-    processed_plans = []
-    for p in MASTER_PLANS:
-        p_copy = p.copy()
-        p_copy['original_price'] = round(p['price'] * 1.80)
-        processed_plans.append(p_copy)
-        
-    return render_template_string(INDEX_HTML, config=SITE_CONFIG, plans=processed_plans, sample_names=SAMPLE_NAMES)
+    cfg = get_config()
+    plans_db = Plan.query.filter_by(enabled=True).order_by(Plan.order_index.asc(), Plan.id.asc()).all()
+    plans = [serialize_plan(p) for p in plans_db]
+    return render_template_string(INDEX_HTML, config=cfg, plans=plans, sample_names=SAMPLE_NAMES, profile=profile, active_nav='home')
+
+@app.route('/plans')
+def all_plans_page():
+    profile = get_or_create_user_profile()
+    cfg = get_config()
+    plans_db = Plan.query.filter_by(enabled=True).order_by(Plan.order_index.asc(), Plan.id.asc()).all()
+    plans = [serialize_plan(p) for p in plans_db]
+    return render_template_string(ALL_PLANS_HTML, config=cfg, plans=plans, profile=profile, active_nav='plans')
 
 @app.route('/plan/<int:plan_id>')
 def plan_page(plan_id):
-    plan = next((p for p in MASTER_PLANS if p['id'] == plan_id), None)
-    if not plan:
-        return redirect(url_for('index'))
-    
-    plan_copy = plan.copy()
-    plan_copy['original_price'] = round(plan['price'] * 1.80)
-    return render_template_string(DEMO_HTML, config=SITE_CONFIG, plan=plan_copy)
+    profile = get_or_create_user_profile()
+    cfg = get_config()
+    plan_db = Plan.query.get_or_404(plan_id)
+    return render_template_string(DEMO_HTML, config=cfg, plan=serialize_plan(plan_db), profile=profile, active_nav='plans')
+
+@app.route('/shorts')
+def demo_shorts_page():
+    profile = get_or_create_user_profile()
+    cfg = get_config()
+    active_plans = Plan.query.filter_by(enabled=True).order_by(Plan.order_index.asc(), Plan.id.asc()).all()
+    shorts_items = []
+    for idx, p in enumerate(active_plans):
+        urls = [u.strip() for u in (p.demo_video_urls or '').split(',') if u.strip()]
+        if not urls:
+            continue
+        real_likes = DemoLike.query.filter_by(plan_id=p.id).count()
+        user_liked = DemoLike.query.filter_by(plan_id=p.id, user_uid=profile.uid).first() is not None
+        sample_count = SAMPLE_SHORTS_COUNTS[idx % len(SAMPLE_SHORTS_COUNTS)]
+        short_desc = " ".join((p.description or "").splitlines())[:120]
+        shorts_items.append({
+            "plan_id": p.id,
+            "title": p.title,
+            "price": p.price,
+            "validity": p.validity,
+            "short_description": short_desc,
+            "video_url": urls[0],
+            "sample_count": sample_count,
+            "real_likes": real_likes,
+            "user_liked": user_liked
+        })
+    return render_template_string(SHORTS_HTML, config=cfg, shorts=shorts_items, profile=profile, active_nav='shorts')
+
+@app.route('/api/shorts/like/<int:plan_id>', methods=['POST'])
+def toggle_short_like(plan_id):
+    profile = get_or_create_user_profile()
+    plan = Plan.query.get_or_404(plan_id)
+    existing = DemoLike.query.filter_by(plan_id=plan.id, user_uid=profile.uid).first()
+    if existing:
+        db.session.delete(existing)
+        liked = False
+    else:
+        db.session.add(DemoLike(plan_id=plan.id, user_uid=profile.uid))
+        liked = True
+    db.session.commit()
+    real_likes = DemoLike.query.filter_by(plan_id=plan.id).count()
+    return jsonify({"liked": liked, "real_likes": real_likes})
+
+@app.route('/profile')
+def profile_page():
+    profile = get_or_create_user_profile()
+    cfg = get_config()
+    user_orders = Order.query.filter_by(user_uid=profile.uid).order_by(Order.created_at.desc()).all()
+    approved_orders = [o for o in user_orders if o.status == 'Approved']
+    total_purchased = len(user_orders)
+    total_successful_payments = sum(o.amount for o in approved_orders)
+    avatar_url = f"https://api.dicebear.com/7.x/avataaars/svg?seed={profile.avatar_seed}"
+    return render_template_string(
+        PROFILE_HTML,
+        config=cfg,
+        profile=profile,
+        avatar_url=avatar_url,
+        orders=user_orders,
+        total_purchased=total_purchased,
+        total_successful_payments=total_successful_payments,
+        active_nav='profile'
+    )
 
 @app.route('/payment/<int:plan_id>', methods=['GET', 'POST'])
 def payment_page(plan_id):
-    plan = next((p for p in MASTER_PLANS if p['id'] == plan_id), None)
-    if not plan:
-        return redirect(url_for('index'))
-    
+    profile = get_or_create_user_profile()
+    cfg = get_config()
+    plan_db = Plan.query.get_or_404(plan_id)
+    plan = serialize_plan(plan_db)
+
     if request.method == 'POST':
         utr = request.form.get('utr', '').strip()
         if not utr or len(utr) < 8:
             flash('Please enter a valid UTR / Transaction Reference Number.', 'error')
             return redirect(url_for('payment_page', plan_id=plan_id))
-        
-        order_id = 'DOCKHIVE-' + datetime.utcnow().strftime('%Y%m%d%H%M%S') + '-' + str(plan['id'])
+
+        order_id = 'DOCKHIVE-' + datetime.utcnow().strftime('%Y%m%d%H%M%S') + '-' + str(plan_db.id)
         screenshot_filename = None
         if 'screenshot' in request.files:
             file = request.files['screenshot']
             if file and file.filename != '':
                 upload_folder = os.path.join('/tmp', 'uploads') if os.environ.get('VERCEL') else os.path.join('static', 'uploads')
                 os.makedirs(upload_folder, exist_ok=True)
-                filename = f"{order_id}_{file.filename}"
+                safe_name = re.sub(r'[^a-zA-Z0-9._-]', '_', file.filename)
+                filename = f"{order_id}_{safe_name}"
                 file.save(os.path.join(upload_folder, filename))
                 screenshot_filename = filename
 
         new_order = Order(
             order_id=order_id,
-            plan_name=plan['title'],
-            amount=plan['price'],
+            user_uid=profile.uid,
+            plan_id=plan_db.id,
+            plan_name=plan_db.title,
+            amount=plan_db.price,
             utr=utr,
             screenshot=screenshot_filename,
             status='Pending'
         )
         db.session.add(new_order)
         db.session.commit()
-        
-        send_telegram_notification({'order_id': order_id, 'plan_name': plan['title'], 'amount': plan['price'], 'utr': utr})
+
+        send_telegram_notification({
+            'order_id': order_id,
+            'user_uid': profile.uid,
+            'plan_name': plan_db.title,
+            'amount': plan_db.price,
+            'utr': utr
+        })
         return redirect(url_for('payment_success', order_id=order_id))
-    
-    return render_template_string(PAYMENT_HTML, config=SITE_CONFIG, plan=plan)
+
+    return render_template_string(PAYMENT_HTML, config=cfg, plan=plan, upi_logos=OFFICIAL_UPI_LOGOS, profile=profile, active_nav='plans')
 
 @app.route('/success/<order_id>')
 def payment_success(order_id):
+    profile = get_or_create_user_profile()
+    cfg = get_config()
     order = Order.query.filter_by(order_id=order_id).first_or_404()
-    return render_template_string(SUCCESS_HTML, config=SITE_CONFIG, order=order)
+    return render_template_string(SUCCESS_HTML, config=cfg, order=order, profile=profile, active_nav='profile')
 
 @app.route('/static/uploads/<filename>')
 def uploaded_file(filename):
     if os.environ.get('VERCEL'):
         return send_from_directory('/tmp/uploads', filename)
-    else:
-        return send_from_directory('static/uploads', filename)
+    return send_from_directory('static/uploads', filename)
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
+    profile = get_or_create_user_profile()
+    cfg = get_config()
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
@@ -348,7 +492,7 @@ def admin_login():
             session['admin_logged'] = True
             return redirect(url_for('admin_dashboard'))
         flash('Invalid username or password!', 'error')
-    return render_template_string(ADMIN_LOGIN_HTML, config=SITE_CONFIG)
+    return render_template_string(ADMIN_LOGIN_HTML, config=cfg, profile=profile, active_nav='home')
 
 @app.route('/admin/logout')
 def admin_logout():
@@ -359,7 +503,10 @@ def admin_logout():
 def admin_dashboard():
     if not session.get('admin_logged'):
         return redirect(url_for('admin_login'))
+    profile = get_or_create_user_profile()
+    cfg = get_config()
     orders = Order.query.order_by(Order.created_at.desc()).all()
+    plans = [serialize_plan(p) for p in Plan.query.order_by(Plan.order_index.asc(), Plan.id.asc()).all()]
     analytics = Analytics.query.first()
     stats = {
         'visits': analytics.total_visits if analytics else 0,
@@ -367,7 +514,89 @@ def admin_dashboard():
         'approved': sum(1 for o in orders if o.status == 'Approved'),
         'revenue': sum(o.amount for o in orders if o.status == 'Approved')
     }
-    return render_template_string(ADMIN_DASHBOARD_HTML, config=SITE_CONFIG, orders=orders, stats=stats)
+    return render_template_string(ADMIN_DASHBOARD_HTML, config=cfg, orders=orders, plans=plans, stats=stats, profile=profile, active_nav='home')
+
+@app.route('/admin/upi/update', methods=['POST'])
+def admin_update_upi():
+    if not session.get('admin_logged'):
+        return redirect(url_for('admin_login'))
+    new_upi = (request.form.get('new_upi_id') or '').strip()
+    upi_name = (request.form.get('upi_name') or '').strip()
+    if not is_valid_upi_id(new_upi):
+        flash('Invalid UPI ID format. Use a valid ID like name@bank.', 'error')
+        return redirect(url_for('admin_dashboard'))
+
+    row = Setting.query.filter_by(key='upi_id').first()
+    if row:
+        row.value = new_upi
+    else:
+        db.session.add(Setting(key='upi_id', value=new_upi))
+
+    if upi_name:
+        name_row = Setting.query.filter_by(key='upi_name').first()
+        if name_row:
+            name_row.value = upi_name
+        else:
+            db.session.add(Setting(key='upi_name', value=upi_name))
+
+    db.session.commit()
+    flash('UPI ID updated successfully! All new payments and QR codes will use the new UPI ID.', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/plan/save', methods=['POST'])
+def admin_save_plan():
+    if not session.get('admin_logged'):
+        return redirect(url_for('admin_login'))
+    plan_id = (request.form.get('plan_id') or '').strip()
+    title = (request.form.get('title') or '').strip()
+    description = (request.form.get('description') or '').strip()
+    price = int(request.form.get('price') or 49)
+    original_price = round(price * 1.80)
+    videos_count = (request.form.get('videos_count') or '50000+').strip()
+    validity = (request.form.get('validity') or '180 days').strip()
+    image_url = (request.form.get('image_url') or '').strip()
+    demo_video_urls = (request.form.get('demo_video_urls') or '').strip()
+    enabled = True if request.form.get('enabled') == 'on' else False
+
+    if plan_id:
+        plan = Plan.query.get_or_404(int(plan_id))
+        plan.title = title
+        plan.description = description
+        plan.price = price
+        plan.original_price = original_price
+        plan.videos_count = videos_count
+        plan.validity = validity
+        plan.image_url = image_url
+        plan.demo_video_urls = demo_video_urls
+        plan.enabled = enabled
+    else:
+        max_idx = db.session.query(db.func.max(Plan.order_index)).scalar() or 0
+        db.session.add(Plan(
+            title=title,
+            description=description,
+            price=price,
+            original_price=original_price,
+            videos_count=videos_count,
+            validity=validity,
+            image_url=image_url,
+            demo_video_urls=demo_video_urls,
+            enabled=enabled,
+            order_index=max_idx + 1
+        ))
+    db.session.commit()
+    flash('Plan saved successfully!', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/plan/delete/<int:plan_id>')
+def admin_delete_plan(plan_id):
+    if not session.get('admin_logged'):
+        return redirect(url_for('admin_login'))
+    plan = Plan.query.get_or_404(plan_id)
+    DemoLike.query.filter_by(plan_id=plan.id).delete()
+    db.session.delete(plan)
+    db.session.commit()
+    flash('Plan deleted successfully!', 'success')
+    return redirect(url_for('admin_dashboard'))
 
 @app.route('/admin/order/status/<int:order_id>/<status>')
 def admin_order_status(order_id, status):
@@ -379,7 +608,7 @@ def admin_order_status(order_id, status):
         db.session.commit()
     return redirect(url_for('admin_dashboard'))
 
-# --- SHARED VERIFIED BADGE & BASE TEMPLATE ---
+# --- SHARED COMPONENTS & TEMPLATES ---
 VERIFIED_TICK_SVG = """
 <svg class="inline-block w-5 h-5 sm:w-6 sm:h-6 text-sky-400 shrink-0 align-middle" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified">
   <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.248 3.437 2.248 1.512 0 2.818-.914 3.439-2.248.416.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
@@ -443,14 +672,20 @@ BASE_HEAD = """
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-purple-500 selection:text-white">
     <header class="glass-card sticky top-0 z-40 border-b border-purple-900/60">
-        <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-1.5 min-w-0">
                 <span class="text-xl md:text-2xl font-black bg-gradient-to-r from-purple-400 via-indigo-300 to-blue-400 bg-clip-text text-transparent tracking-tight truncate">{{ config.site_name }}</span>
                 """ + VERIFIED_TICK_SVG + """
             </a>
-            <a href="/admin/login" class="btn-bold px-4 py-2.5 text-xs md:text-sm bg-purple-600/90 hover:bg-purple-600 text-white shadow-lg border border-purple-400/30 flex items-center gap-1.5 shrink-0">
-                <i class="fa-solid fa-lock text-xs"></i> Admin
-            </a>
+            <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full py-1">
+                <a href="/" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'home' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">Home</a>
+                <a href="/plans" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'plans' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">All Plans</a>
+                <a href="/shorts" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'shorts' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">Demo Shorts</a>
+                <a href="/profile" class="btn-bold px-3 py-2 text-xs sm:text-sm whitespace-nowrap {% if active_nav == 'profile' %}bg-purple-600 text-white border border-purple-400/40{% else %}bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 border border-purple-500/20{% endif %}">My Profile</a>
+                <a href="/admin/login" class="btn-bold px-3.5 py-2 text-xs sm:text-sm bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-lg border border-indigo-400/30 flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-lock text-xs"></i> Admin
+                </a>
+            </nav>
         </div>
     </header>
     <main class="flex-grow">{% block content %}{% endblock %}</main>
@@ -522,6 +757,52 @@ BASE_HEAD = """
 </html>
 """
 
+PLAN_CARD_GRID = """
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+    {% for plan in plans %}
+    <div class="glass-card rounded-3xl overflow-hidden border border-purple-500/30 hover:border-purple-400 transition-colors duration-200 flex flex-col group shadow-2xl">
+        <div class="relative w-full h-56 sm:h-60 bg-black/90 flex items-center justify-center p-3 overflow-hidden border-b border-purple-950">
+            <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-md" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600'">
+            <div class="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-lg shadow-lg tracking-wider flex items-center gap-1 border border-amber-400/40">
+                <i class="fa-solid fa-tag"></i> 70% OFF
+            </div>
+            <div class="absolute top-3 right-3 bg-purple-950/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold text-purple-200 border border-purple-500/40">
+                <i class="fa-solid fa-video text-purple-400 mr-1"></i> {{ plan.videos_count }}
+            </div>
+        </div>
+        <div class="p-5 sm:p-6 flex flex-col flex-grow">
+            <h3 class="text-lg sm:text-xl font-black text-white group-hover:text-purple-300 transition-colors line-clamp-1">{{ plan.title }}</h3>
+            <div class="mt-2 text-xs sm:text-sm text-purple-200/70 flex-grow line-clamp-3 leading-relaxed whitespace-pre-line">{{ plan.description }}</div>
+            <div class="mt-3 p-2.5 rounded-xl bg-blue-950/50 border border-blue-500/30 text-[11px] text-blue-200 flex items-center gap-2">
+                <i class="fa-brands fa-telegram text-blue-400 text-base shrink-0"></i>
+                <span>You will get the Telegram channel link where all premium videos will be available.</span>
+            </div>
+            <div class="mt-4 mb-4 flex items-center justify-between border-t border-purple-900/40 pt-3">
+                <div>
+                    <span class="text-[10px] text-purple-400 font-bold uppercase tracking-wider block">Special Price</span>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span class="text-2xl font-black text-white">₹{{ plan.price }}</span>
+                        <span class="text-xs text-purple-400/60 line-through font-semibold">₹{{ plan.original_price }}</span>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-950/80 text-emerald-400 text-xs font-bold border border-emerald-500/30">
+                    Validity: {{ plan.validity }}
+                </span>
+            </div>
+            <div class="flex flex-col gap-2.5 mt-auto">
+                <a href="/plan/{{ plan.id }}" class="btn-bold w-full py-3.5 px-4 shiny-red-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 tracking-wide border border-red-500/40">
+                    <i class="fa-solid fa-circle-play text-sm"></i> VIEW DEMO & DETAILS
+                </a>
+                <a href="/payment/{{ plan.id }}" class="btn-bold w-full py-3.5 px-4 shiny-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 tracking-wide border border-purple-400/40">
+                    <i class="fa-solid fa-bolt text-amber-300 text-sm"></i> BUY NOW (₹{{ plan.price }})
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+"""
+
 INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <section class="py-10 md:py-14 px-4 text-center">
     <div class="max-w-4xl mx-auto space-y-3">
@@ -556,60 +837,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </section>
 
 <section class="max-w-7xl mx-auto px-4 pb-20">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-        {% for plan in plans %}
-        <div class="glass-card rounded-3xl overflow-hidden border border-purple-500/30 hover:border-purple-400 transition-colors duration-200 flex flex-col group shadow-2xl">
-            <!-- Image Frame with 70% OFF Badge -->
-            <div class="relative w-full h-56 sm:h-60 bg-black/90 flex items-center justify-center p-3 overflow-hidden border-b border-purple-950">
-                <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-md" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600'">
-                
-                <div class="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-lg shadow-lg tracking-wider flex items-center gap-1 border border-amber-400/40">
-                    <i class="fa-solid fa-tag"></i> 70% OFF
-                </div>
-
-                <div class="absolute top-3 right-3 bg-purple-950/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold text-purple-200 border border-purple-500/40">
-                    <i class="fa-solid fa-video text-purple-400 mr-1"></i> {{ plan.videos_count }}
-                </div>
-            </div>
-
-            <!-- Content Area -->
-            <div class="p-5 sm:p-6 flex flex-col flex-grow">
-                <h3 class="text-lg sm:text-xl font-black text-white group-hover:text-purple-300 transition-colors line-clamp-1">{{ plan.title }}</h3>
-                <div class="mt-2 text-xs sm:text-sm text-purple-200/70 flex-grow line-clamp-3 leading-relaxed whitespace-pre-line">{{ plan.description }}</div>
-                
-                <!-- Telegram Channel Info Box -->
-                <div class="mt-3 p-2.5 rounded-xl bg-blue-950/50 border border-blue-500/30 text-[11px] text-blue-200 flex items-center gap-2">
-                    <i class="fa-brands fa-telegram text-blue-400 text-base shrink-0"></i>
-                    <span>You will get the Telegram channel link where all premium videos will be available.</span>
-                </div>
-
-                <!-- Pricing Section -->
-                <div class="mt-4 mb-4 flex items-center justify-between border-t border-purple-900/40 pt-3">
-                    <div>
-                        <span class="text-[10px] text-purple-400 font-bold uppercase tracking-wider block">Special Price</span>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <span class="text-2xl font-black text-white">₹{{ plan.price }}</span>
-                            <span class="text-xs text-purple-400/60 line-through font-semibold">₹{{ plan.original_price }}</span>
-                        </div>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-emerald-950/80 text-emerald-400 text-xs font-bold border border-emerald-500/30">
-                        Validity: {{ plan.validity }}
-                    </span>
-                </div>
-
-                <!-- Stacked Buttons with Shining Animation -->
-                <div class="flex flex-col gap-2.5 mt-auto">
-                    <a href="/plan/{{ plan.id }}" class="btn-bold w-full py-3.5 px-4 shiny-red-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 tracking-wide border border-red-500/40">
-                        <i class="fa-solid fa-circle-play text-sm"></i> VIEW DEMO & DETAILS
-                    </a>
-                    <a href="/payment/{{ plan.id }}" class="btn-bold w-full py-3.5 px-4 shiny-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 tracking-wide border border-purple-400/40">
-                        <i class="fa-solid fa-bolt text-amber-300 text-sm"></i> BUY NOW (₹{{ plan.price }})
-                    </a>
-                </div>
-            </div>
-        </div>
-        {% endfor %}
-    </div>
+""" + PLAN_CARD_GRID + """
 </section>
 
 <!-- Time-Based Offer Popup (3 Minutes Trigger) -->
@@ -619,16 +847,16 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         <span class="px-3 py-1 rounded-full text-xs font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
             <i class="fa-solid fa-bolt mr-1"></i> Featured Recommendation
         </span>
-        <div id="popup-img-container" class="w-full h-40 bg-black/90 rounded-2xl flex items-center justify-center p-2 border border-purple-500/30">
+        <div class="w-full h-40 bg-black/90 rounded-2xl flex items-center justify-center p-2 border border-purple-500/30">
             <img id="popup-img" src="" alt="Plan" class="w-full h-full object-contain">
         </div>
         <h3 id="popup-title" class="text-xl font-black text-white"></h3>
-        <p class="text-xs text-purple-200/80">Take advantage of our curated masterclass pack today with complete lifetime benefits and verified resources.</p>
+        <p class="text-xs text-purple-200/80">Explore this curated plan with verified resources and instant checkout.</p>
         <div class="flex items-center justify-center gap-3">
             <span id="popup-price" class="text-2xl font-black text-white"></span>
             <span id="popup-orig-price" class="text-sm text-purple-400 line-through"></span>
         </div>
-        <a id="popup-buy-btn" href="" class="btn-bold w-full py-3.5 px-4 shiny-btn text-white text-center text-sm shadow-xl flex items-center justify-center gap-2 border border-purple-400/40 block">
+        <a id="popup-buy-btn" href="" class="btn-bold w-full py-3.5 px-4 shiny-btn text-white text-center text-sm shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
             BUY NOW — UNLOCK ACCESS
         </a>
     </div>
@@ -654,13 +882,12 @@ function updateSampleNotificationSlider() {
 
 function checkPopupTimer() {
     if (popupShown) return;
-    const startTime = localStorage.getItem('nexus_visit_time');
+    const startTime = localStorage.getItem('dockhive_visit_time');
     if (!startTime) {
-        localStorage.setItem('nexus_visit_time', Date.now().toString());
+        localStorage.setItem('dockhive_visit_time', Date.now().toString());
         return;
     }
-    const elapsed = Date.now() - parseInt(startTime, 10);
-    if (elapsed >= 180000) {
+    if (Date.now() - parseInt(startTime, 10) >= 180000) {
         triggerOfferPopup();
     }
 }
@@ -687,14 +914,22 @@ setInterval(checkPopupTimer, 10000);
 </script>
 """)
 
+ALL_PLANS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
+<section class="max-w-7xl mx-auto px-4 py-10 sm:py-12 pb-20">
+    <div class="text-center max-w-3xl mx-auto mb-10 space-y-2">
+        <h1 class="text-3xl sm:text-4xl font-black text-white">All Active Plans</h1>
+        <p class="text-xs sm:text-sm text-purple-200/75">Browse every active plan available in our catalog.</p>
+    </div>
+""" + PLAN_CARD_GRID + """
+</section>
+""")
+
 DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <div class="max-w-4xl mx-auto px-4 py-8 sm:py-12">
-    <a href="/" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-purple-400 hover:text-purple-300 mb-6 transition">
-        <i class="fa-solid fa-arrow-left"></i> Back to Plans
+    <a href="/plans" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-purple-400 hover:text-purple-300 mb-6 transition">
+        <i class="fa-solid fa-arrow-left"></i> Back to All Plans
     </a>
     <div class="glass-card rounded-3xl p-5 sm:p-8 md:p-10 border border-purple-500/40 flex flex-col gap-8 shadow-2xl">
-        
-        <!-- Main Thumbnail Frame -->
         <div class="w-full rounded-2xl overflow-hidden border border-purple-500/40 h-72 sm:h-96 bg-black/90 flex items-center justify-center p-3 relative">
             <img src="{{ plan.image_url }}" alt="{{ plan.title }}" loading="lazy" class="w-full h-full object-contain drop-shadow-2xl" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800'">
             <div class="absolute top-4 left-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-black uppercase px-3 py-1.5 rounded-xl shadow-lg border border-amber-400/40">
@@ -702,31 +937,27 @@ DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             </div>
         </div>
 
-        <!-- Plan Details Box -->
         <div class="glass-card p-5 sm:p-6 rounded-2xl border border-purple-500/30 space-y-4">
             <h1 class="text-2xl sm:text-3xl font-black text-white leading-tight">{{ plan.title }}</h1>
             <div class="text-purple-200/80 text-xs sm:text-sm leading-relaxed whitespace-pre-line">{{ plan.description }}</div>
-            
             <div class="p-3 rounded-xl bg-blue-950/50 border border-blue-500/30 text-xs text-blue-200 flex items-center gap-3">
                 <i class="fa-brands fa-telegram text-blue-400 text-xl shrink-0"></i>
                 <span>You will get the Telegram channel link where all premium videos will be available.</span>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-purple-900/50 text-xs sm:text-sm">
                 <div class="flex flex-col bg-purple-950/50 p-3 rounded-xl border border-purple-900/40">
-                    <span class="text-purple-400 text-[10px] font-bold uppercase tracking-wider">Total Videos</span>
+                    <span class="text-purple-400 text-[10px] font-bold uppercase tracking-wider">Videos</span>
                     <span class="text-white font-bold mt-0.5">{{ plan.videos_count }}</span>
                 </div>
                 <div class="flex flex-col bg-purple-950/50 p-3 rounded-xl border border-purple-900/40">
                     <span class="text-purple-400 text-[10px] font-bold uppercase tracking-wider">Validity</span>
-                    <span class="text-emerald-400 font-bold mt-0.5 flex items-center gap-1"><i class="fa-solid fa-calendar-days"></i> {{ plan.validity }}</span>
+                    <span class="text-emerald-400 font-bold mt-0.5">{{ plan.validity }}</span>
                 </div>
                 <div class="flex flex-col bg-purple-950/50 p-3 rounded-xl border border-purple-900/40">
-                    <span class="text-purple-400 text-[10px] font-bold uppercase tracking-wider">Access Type</span>
+                    <span class="text-purple-400 text-[10px] font-bold uppercase tracking-wider">Access</span>
                     <span class="text-blue-400 font-bold mt-0.5">Instant Delivery</span>
                 </div>
             </div>
-
             <div class="flex items-center justify-between pt-2">
                 <div>
                     <span class="text-xs text-purple-400 font-semibold">Special Discount Price</span>
@@ -741,29 +972,24 @@ DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             </div>
         </div>
 
-        <!-- Demo Videos with Download Protection -->
         {% if plan.demo_videos %}
         <div class="pt-4 border-t border-purple-900/40 flex flex-col gap-6">
             <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
                 <i class="fa-solid fa-play-circle text-red-500"></i> Plan Preview & Demo Videos
             </h3>
             {% for v_url in plan.demo_videos %}
-            {% if v_url %}
             <div class="flex flex-col gap-2">
                 <span class="text-xs font-bold text-purple-300 uppercase tracking-wider">Demo Video {{ loop.index }}</span>
                 <div class="w-full rounded-2xl overflow-hidden border border-purple-500/30 bg-black flex items-center justify-center shadow-2xl">
                     <video controls controlsList="nodownload" oncontextmenu="return false;" preload="metadata" class="w-full max-h-[450px] object-contain focus:outline-none">
                         <source src="{{ v_url }}" type="video/mp4">
-                        Your browser does not support the video tag.
                     </video>
                 </div>
             </div>
-            {% endif %}
             {% endfor %}
         </div>
         {% endif %}
 
-        <!-- Vertically Stacked Action Buttons -->
         <div class="pt-4 border-t border-purple-900/40 flex flex-col gap-3.5">
             <a href="{{ config.telegram_support }}" target="_blank" class="btn-bold w-full py-4 px-5 shiny-red-btn text-white text-center text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-red-500/40">
                 <i class="fa-solid fa-headset text-lg"></i> Contact Support / Telegram Demo
@@ -781,6 +1007,19 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     <a href="/plan/{{ plan.id }}" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-purple-400 hover:text-purple-300 mb-6">
         <i class="fa-solid fa-arrow-left"></i> Back to Plan
     </a>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-4 space-y-2">
+          {% for category, message in messages %}
+            <div class="p-3.5 rounded-xl text-xs sm:text-sm font-bold {% if category == 'error' %}bg-red-950/80 text-red-200 border border-red-500/40{% else %}bg-emerald-950/80 text-emerald-200 border border-emerald-500/40{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
     <div class="glass-card rounded-3xl p-5 sm:p-8 border border-purple-500/40 relative shadow-2xl">
         <div class="text-center pb-6 border-b border-purple-900/40">
             <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-500/30">
@@ -798,53 +1037,15 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- 1. PhonePe -->
-                <button type="button" onclick="startUpiRedirect('phonepe', 'PhonePe')" class="btn-bold w-full py-3.5 px-4 bg-indigo-950/90 hover:bg-indigo-900 text-white border border-indigo-400/35 flex items-center gap-3 text-left shadow-md">
-                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" viewBox="0 0 48 48" fill="none">
-                            <rect width="48" height="48" rx="10" fill="#5F259F"/>
-                            <path d="M29.5 14H21.2C18.9 14 17 15.9 17 18.2V20H14.5C13.7 20 13 20.7 13 21.5V24.5H17V34H21V24.5H26.5V34H30.5V24.5H34V20.5H30.5V15C30.5 14.4 30.1 14 29.5 14ZM26.5 20.5H21V18.3C21 17.8 21.4 17.5 21.8 17.5H26.5V20.5Z" fill="#FFFFFF"/>
-                        </svg>
+                {% for key, app_info in upi_logos.items() %}
+                <button type="button" onclick="startUpiRedirect('{{ key }}', '{{ app_info.label }}')" class="btn-bold w-full py-3.5 px-4 bg-purple-950/90 hover:bg-purple-900 text-white border border-purple-400/35 flex items-center gap-3 text-left shadow-md">
+                    <span class="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img src="{{ app_info.logo_url }}" alt="{{ app_info.label }} logo" loading="eager" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                        <span class="hidden text-[10px] font-black text-slate-900">{{ app_info.label[:4] }}</span>
                     </span>
-                    <span class="text-xs sm:text-sm font-extrabold">PhonePe</span>
+                    <span class="text-xs sm:text-sm font-extrabold">{{ app_info.label }}</span>
                 </button>
-
-                <!-- 2. Google Pay -->
-                <button type="button" onclick="startUpiRedirect('gpay', 'Google Pay')" class="btn-bold w-full py-3.5 px-4 bg-slate-900/95 hover:bg-slate-800 text-white border border-sky-400/35 flex items-center gap-3 text-left shadow-md">
-                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" viewBox="0 0 48 48">
-                            <path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                            <path fill="#34A853" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                            <path fill="#EA4335" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                        </svg>
-                    </span>
-                    <span class="text-xs sm:text-sm font-extrabold">Google Pay</span>
-                </button>
-
-                <!-- 3. Paytm -->
-                <button type="button" onclick="startUpiRedirect('paytm', 'Paytm')" class="btn-bold w-full py-3.5 px-4 bg-sky-950/90 hover:bg-sky-900 text-white border border-cyan-400/35 flex items-center gap-3 text-left shadow-md">
-                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" viewBox="0 0 48 48">
-                            <rect width="48" height="48" rx="10" fill="#002970"/>
-                            <path d="M12 30V18h7.5c3.2 0 5.3 1.7 5.3 4.3 0 2.7-2.1 4.4-5.3 4.4h-3.5V30H12zm4-6.7h3.2c1.2 0 1.9-.5 1.9-1.4 0-.9-.7-1.4-1.9-1.4H16v2.8z" fill="#00BAF2"/>
-                            <path d="M27 30V21.5h3.6v1.4c.8-1 2-1.6 3.5-1.6 2.5 0 4.1 1.7 4.1 4.4V30h-3.8v-3.7c0-1.1-.6-1.8-1.6-1.8s-1.8.7-1.8 1.9V30H27z" fill="#FFFFFF"/>
-                        </svg>
-                    </span>
-                    <span class="text-xs sm:text-sm font-extrabold">Paytm</span>
-                </button>
-
-                <!-- 4. BHIM / Other UPI Apps -->
-                <button type="button" onclick="startUpiRedirect('bhim', 'BHIM / Other UPI Apps')" class="btn-bold w-full py-3.5 px-4 bg-emerald-950/90 hover:bg-emerald-900 text-white border border-emerald-400/35 flex items-center gap-3 text-left shadow-md">
-                    <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
-                        <svg class="w-6 h-6" viewBox="0 0 48 48">
-                            <rect width="48" height="48" rx="10" fill="#097939"/>
-                            <path d="M16 14L28 24L16 34V14Z" fill="#FF9933"/>
-                            <path d="M24 14L36 24L24 34V14Z" fill="#FFFFFF"/>
-                        </svg>
-                    </span>
-                    <span class="text-xs sm:text-sm font-extrabold">BHIM / Other UPI Apps</span>
-                </button>
+                {% endfor %}
             </div>
         </div>
 
@@ -852,7 +1053,7 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         <div id="qr-fallback-box" class="my-6 text-center bg-purple-950/60 p-5 rounded-2xl border border-purple-500/30">
             <p class="text-xs font-semibold text-purple-300 mb-3">Scan QR code using GPay, PhonePe, Paytm, or BHIM</p>
             <div class="inline-block bg-white p-4 rounded-2xl shadow-xl">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=upi://pay?pa={{ config.upi_id }}&pn={{ config.upi_name }}&am={{ plan.price }}&cu=INR" alt="UPI QR Code" loading="eager" width="224" height="224" class="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-xl block object-contain" style="image-rendering: crisp-edges;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=upi://pay?pa={{ config.upi_id | urlencode }}%26pn={{ config.upi_name | urlencode }}%26am={{ plan.price }}%26cu=INR" alt="UPI QR Code" loading="eager" width="224" height="224" class="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-xl block object-contain" style="image-rendering: crisp-edges;">
             </div>
             <div class="mt-3 flex items-center justify-center gap-2">
                 <span class="text-xs sm:text-sm font-mono text-purple-200 bg-purple-900/60 px-3 py-2 rounded-xl border border-purple-500/30 truncate max-w-[220px]">{{ config.upi_id }}</span>
@@ -882,20 +1083,41 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     </div>
 </div>
 
-<!-- UPI Redirection Modal -->
+<!-- UPI Redirection / Availability Modal -->
 <div id="upi-redirect-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-6 sm:p-7 border border-purple-500/45 text-center space-y-4 shadow-2xl pop-animate">
-        <div id="upi-modal-logo" class="w-16 h-16 mx-auto rounded-2xl bg-white flex items-center justify-center shadow-lg"></div>
-        <h3 id="upi-redirect-title" class="text-lg sm:text-xl font-black text-white">Redirecting to PhonePe...</h3>
-        <div class="flex justify-center py-1">
-            <div class="w-10 h-10 border-4 border-purple-900 border-t-purple-400 rounded-full animate-spin"></div>
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-white p-2 flex items-center justify-center shadow-lg">
+            <img id="upi-modal-logo-img" src="" alt="UPI App" class="w-full h-full object-contain">
         </div>
-        <p class="text-xs text-purple-200/80 leading-relaxed">
-            If the app does not open automatically, use the QR code fallback and return here to submit your 12-digit UTR number.
-        </p>
-        <div class="flex flex-col gap-2.5 pt-1">
-            <button type="button" onclick="cancelUpiRedirect()" class="btn-bold w-full py-3 px-4 bg-purple-900/80 hover:bg-purple-800 text-purple-100 text-xs sm:text-sm border border-purple-500/30">
-                Use QR Code / Cancel
+        <h3 id="upi-redirect-title" class="text-lg sm:text-xl font-black text-white">Redirecting to PhonePe...</h3>
+
+        <div id="upi-loading-state" class="space-y-3">
+            <div class="flex justify-center py-1">
+                <div class="w-10 h-10 border-4 border-purple-900 border-t-purple-400 rounded-full animate-spin"></div>
+            </div>
+            <p class="text-xs text-purple-200/80 leading-relaxed">
+                Opening your selected UPI app. Complete payment and return to submit your UTR number.
+            </p>
+        </div>
+
+        <div id="upi-unavailable-state" class="hidden space-y-3">
+            <p class="text-sm font-bold text-red-300">No Payment App Found</p>
+            <p class="text-xs text-purple-200/80">
+                Unable to launch the selected UPI app automatically on this device.
+            </p>
+            <div class="flex flex-col gap-2 pt-1">
+                <button type="button" onclick="tryAnotherUpiApp()" class="btn-bold w-full py-3 px-4 bg-purple-700 hover:bg-purple-600 text-white text-xs sm:text-sm">
+                    Try Another App
+                </button>
+                <button type="button" onclick="useQrCodeFallback()" class="btn-bold w-full py-3 px-4 bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm">
+                    Pay Using QR Code
+                </button>
+            </div>
+        </div>
+
+        <div id="upi-cancel-wrap" class="pt-1">
+            <button type="button" onclick="cancelUpiRedirect()" class="btn-bold w-full py-2.5 px-4 bg-purple-900/80 hover:bg-purple-800 text-purple-100 text-xs border border-purple-500/30">
+                Cancel
             </button>
         </div>
     </div>
@@ -911,47 +1133,92 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </div>
 
 <script>
-const UPI_LOGOS = {
-    phonepe: `<svg class="w-10 h-10" viewBox="0 0 48 48" fill="none"><rect width="48" height="48" rx="10" fill="#5F259F"/><path d="M29.5 14H21.2C18.9 14 17 15.9 17 18.2V20H14.5C13.7 20 13 20.7 13 21.5V24.5H17V34H21V24.5H26.5V34H30.5V24.5H34V20.5H30.5V15C30.5 14.4 30.1 14 29.5 14ZM26.5 20.5H21V18.3C21 17.8 21.4 17.5 21.8 17.5H26.5V20.5Z" fill="#FFFFFF"/></svg>`,
-    gpay: `<svg class="w-10 h-10" viewBox="0 0 48 48"><path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#34A853" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#EA4335" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`,
-    paytm: `<svg class="w-10 h-10" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#002970"/><path d="M12 30V18h7.5c3.2 0 5.3 1.7 5.3 4.3 0 2.7-2.1 4.4-5.3 4.4h-3.5V30H12zm4-6.7h3.2c1.2 0 1.9-.5 1.9-1.4 0-.9-.7-1.4-1.9-1.4H16v2.8z" fill="#00BAF2"/><path d="M27 30V21.5h3.6v1.4c.8-1 2-1.6 3.5-1.6 2.5 0 4.1 1.7 4.1 4.4V30h-3.8v-3.7c0-1.1-.6-1.8-1.6-1.8s-1.8.7-1.8 1.9V30H27z" fill="#FFFFFF"/></svg>`,
-    bhim: `<svg class="w-10 h-10" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#097939"/><path d="M16 14L28 24L16 34V14Z" fill="#FF9933"/><path d="M24 14L36 24L24 34V14Z" fill="#FFFFFF"/></svg>`
-};
+const UPI_APP_META = {{ upi_logos | tojson | safe }};
+const UPI_ID_VAL = {{ config.upi_id | tojson | safe }};
+const UPI_NAME_VAL = {{ config.upi_name | tojson | safe }};
+const UPI_AMOUNT_VAL = {{ plan.price | tojson | safe }};
+const PLAN_TITLE_VAL = {{ plan.title | tojson | safe }};
 
-let upiRedirectTimer = null;
+let upiTimer = null;
+let upiDetectTimer = null;
 
 function buildUpiDeepLink(appKey) {
-    const pa = encodeURIComponent({{ config.upi_id | tojson | safe }});
-    const pn = encodeURIComponent({{ config.upi_name | tojson | safe }});
-    const am = encodeURIComponent({{ plan.price | tojson | safe }});
+    const pa = encodeURIComponent(UPI_ID_VAL);
+    const pn = encodeURIComponent(UPI_NAME_VAL);
+    const am = encodeURIComponent(UPI_AMOUNT_VAL);
     const tr = encodeURIComponent('DH' + Date.now());
-    const tn = encodeURIComponent({{ plan.title | tojson | safe }});
-    const baseQuery = `pa=${pa}&pn=${pn}&am=${am}&cu=INR&tr=${tr}&tn=${tn}`;
+    const tn = encodeURIComponent(PLAN_TITLE_VAL);
+    const q = `pa=${pa}&pn=${pn}&am=${am}&cu=INR&tr=${tr}&tn=${tn}`;
+    if (appKey === 'phonepe') return `phonepe://pay?${q}`;
+    if (appKey === 'gpay') return `tez://upi/pay?${q}`;
+    if (appKey === 'paytm') return `paytmmp://pay?${q}`;
+    return `upi://pay?${q}`;
+}
 
-    if (appKey === 'phonepe') return `phonepe://pay?${baseQuery}`;
-    if (appKey === 'gpay') return `tez://upi/pay?${baseQuery}`;
-    if (appKey === 'paytm') return `paytmmp://pay?${baseQuery}`;
-    return `upi://pay?${baseQuery}`;
+function showNoAppFound() {
+    document.getElementById('upi-loading-state').classList.add('hidden');
+    document.getElementById('upi-cancel-wrap').classList.add('hidden');
+    document.getElementById('upi-redirect-title').textContent = 'No Payment App Found';
+    document.getElementById('upi-unavailable-state').classList.remove('hidden');
 }
 
 function startUpiRedirect(appKey, appLabel) {
-    if (upiRedirectTimer) clearTimeout(upiRedirectTimer);
-    document.getElementById('upi-modal-logo').innerHTML = UPI_LOGOS[appKey] || UPI_LOGOS.bhim;
+    clearTimeout(upiTimer);
+    clearTimeout(upiDetectTimer);
+    const meta = UPI_APP_META[appKey] || UPI_APP_META.bhim;
+    document.getElementById('upi-modal-logo-img').src = meta.logo_url;
     document.getElementById('upi-redirect-title').textContent = `Redirecting to ${appLabel}...`;
+    document.getElementById('upi-loading-state').classList.remove('hidden');
+    document.getElementById('upi-cancel-wrap').classList.remove('hidden');
+    document.getElementById('upi-unavailable-state').classList.add('hidden');
     document.getElementById('upi-redirect-modal').classList.remove('hidden');
 
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     const targetUrl = buildUpiDeepLink(appKey);
-    upiRedirectTimer = setTimeout(() => {
-        window.location.href = targetUrl;
-        upiRedirectTimer = setTimeout(() => {
-            document.getElementById('upi-redirect-modal').classList.add('hidden');
-            document.getElementById('qr-fallback-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 1200);
-    }, 2500);
+
+    upiTimer = setTimeout(() => {
+        let pageLeft = false;
+        const onVisChange = () => {
+            if (document.hidden) pageLeft = true;
+        };
+        document.addEventListener('visibilitychange', onVisChange, { once: true });
+
+        try {
+            window.location.href = targetUrl;
+        } catch (e) {
+            showNoAppFound();
+            return;
+        }
+
+        upiDetectTimer = setTimeout(() => {
+            document.removeEventListener('visibilitychange', onVisChange);
+            if (!pageLeft && !isMobile) {
+                showNoAppFound();
+            } else if (!pageLeft && isMobile) {
+                showNoAppFound();
+            } else {
+                document.getElementById('upi-redirect-modal').classList.add('hidden');
+            }
+        }, 1800);
+    }, 2400);
+}
+
+function tryAnotherUpiApp() {
+    clearTimeout(upiTimer);
+    clearTimeout(upiDetectTimer);
+    document.getElementById('upi-redirect-modal').classList.add('hidden');
+}
+
+function useQrCodeFallback() {
+    clearTimeout(upiTimer);
+    clearTimeout(upiDetectTimer);
+    document.getElementById('upi-redirect-modal').classList.add('hidden');
+    document.getElementById('qr-fallback-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function cancelUpiRedirect() {
-    if (upiRedirectTimer) clearTimeout(upiRedirectTimer);
+    clearTimeout(upiTimer);
+    clearTimeout(upiDetectTimer);
     document.getElementById('upi-redirect-modal').classList.add('hidden');
 }
 
@@ -961,28 +1228,200 @@ function showLoadingPopup() {
 </script>
 """)
 
-SUCCESS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
-<div class="max-w-xl mx-auto px-4 py-12 sm:py-16 text-center">
-    <div class="glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/40 shadow-2xl">
-        <div class="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500 rounded-full flex items-center justify-center mx-auto text-emerald-400 text-4xl mb-6 shadow-2xl">
-            <i class="fa-solid fa-check"></i>
-        </div>
-        <h1 class="text-2xl font-black text-white">Payment Submitted!</h1>
-        <p class="text-purple-300/80 text-xs sm:text-sm mt-2">Your payment details and screenshot have been recorded successfully.</p>
-        
-        <div class="my-6 p-5 rounded-2xl bg-purple-950/60 border border-purple-500/30 text-left space-y-3 text-xs sm:text-sm">
-            <div class="flex justify-between border-b border-purple-900/40 pb-2"><span class="text-purple-400 font-semibold">Order ID:</span> <span class="font-mono text-white font-bold">{{ order.order_id }}</span></div>
-            <div class="flex justify-between border-b border-purple-900/40 pb-2"><span class="text-purple-400 font-semibold">Plan Name:</span> <span class="text-white font-bold">{{ order.plan_name }}</span></div>
-            <div class="flex justify-between border-b border-purple-900/40 pb-2"><span class="text-purple-400 font-semibold">Amount Paid:</span> <span class="text-white font-bold">₹{{ order.amount }}</span></div>
-            <div class="flex justify-between border-b border-purple-900/40 pb-2"><span class="text-purple-400 font-semibold">UTR Number:</span> <span class="font-mono text-white">{{ order.utr }}</span></div>
-            <div class="flex justify-between"><span class="text-purple-400 font-semibold">Status:</span> <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-300 border border-amber-500/30">{{ order.status }}</span></div>
-        </div>
-        
-        <a href="/" class="btn-bold inline-block px-8 py-3.5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40">
-            Return to Homepage
-        </a>
+SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
+<section class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+    <div class="text-center mb-6 space-y-1">
+        <h1 class="text-2xl sm:text-3xl font-black text-white">Demo Shorts</h1>
+        <p class="text-xs sm:text-sm text-purple-200/70">Scroll vertically or swipe to watch plan demo videos.</p>
     </div>
-</div>
+
+    {% if shorts %}
+    <div id="shorts-feed" class="h-[78vh] max-h-[820px] overflow-y-scroll snap-y snap-mandatory scroll-smooth space-y-6 pr-1">
+        {% for item in shorts %}
+        <div data-short-index="{{ loop.index0 }}" class="short-card snap-start h-full w-full flex items-center justify-center transition-opacity duration-300">
+            <div class="glass-card w-full max-w-[430px] h-full rounded-3xl overflow-hidden border border-purple-500/40 relative flex flex-col bg-black shadow-2xl">
+                <!-- Vertical 9:16 Video Container -->
+                <div class="relative flex-grow w-full bg-black flex items-center justify-center overflow-hidden">
+                    <video
+                        data-plan-id="{{ item.plan_id }}"
+                        src="{{ item.video_url }}"
+                        playsinline
+                        loop
+                        controls
+                        controlsList="nodownload"
+                        oncontextmenu="return false;"
+                        preload="metadata"
+                        class="shorts-video w-full h-full object-cover"
+                    ></video>
+
+                    <!-- Right Action Rail (Like / Unlike + Sample Engagement Label) -->
+                    <div class="absolute right-3 bottom-28 z-20 flex flex-col items-center gap-2 bg-black/55 backdrop-blur-md p-2.5 rounded-2xl border border-purple-500/30">
+                        <button type="button" onclick="toggleShortLike({{ item.plan_id }}, this)" class="btn-bold w-11 h-11 rounded-full flex items-center justify-center text-lg {% if item.user_liked %}bg-pink-600 text-white{% else %}bg-purple-950/90 text-pink-300 border border-pink-400/30{% endif %}" aria-label="Like video">
+                            <i class="fa-solid fa-heart"></i>
+                        </button>
+                        <span class="real-like-count text-xs font-black text-white">{{ item.real_likes }}</span>
+                        <span class="text-[10px] font-bold text-amber-300">{{ item.sample_count }}</span>
+                        <span class="text-[9px] leading-tight text-center text-purple-200/80 max-w-[74px]">Sample / Demo Engagement</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Overlay Info + Buy Now -->
+                <div class="p-4 sm:p-5 bg-gradient-to-t from-black via-[#0d021f] to-[#13052a] border-t border-purple-500/30 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h2 class="text-base sm:text-lg font-black text-white truncate">{{ item.title }}</h2>
+                            <p class="text-xs text-purple-200/75 line-clamp-2 mt-0.5">{{ item.short_description }}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-lg font-black text-white">₹{{ item.price }}</div>
+                            <div class="text-[11px] font-bold text-emerald-400">{{ item.validity }}</div>
+                        </div>
+                    </div>
+                    <a href="/payment/{{ item.plan_id }}" class="btn-bold w-full py-3 px-4 shiny-btn text-white text-center text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 border border-purple-400/40">
+                        <i class="fa-solid fa-bolt text-amber-300"></i> BUY NOW (₹{{ item.price }})
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="glass-card rounded-3xl p-8 text-center border border-purple-500/30">
+        <p class="text-sm text-purple-200/80">No demo videos are configured on active plans yet.</p>
+    </div>
+    {% endif %}
+</section>
+
+<script>
+(function() {
+    const feed = document.getElementById('shorts-feed');
+    const videos = Array.from(document.querySelectorAll('.shorts-video'));
+    if (!feed || !videos.length) return;
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            const vid = entry.target;
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+                videos.forEach((other) => {
+                    if (other !== vid) other.pause();
+                });
+                vid.play().catch(() => {});
+            } else {
+                vid.pause();
+            }
+        });
+    }, { root: feed, threshold: [0.65] });
+
+    videos.forEach((v) => observer.observe(v));
+    videos[0].play().catch(() => {});
+
+    let wheelLock = false;
+    feed.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) < 15) return;
+        e.preventDefault();
+        if (wheelLock) return;
+        wheelLock = true;
+        const step = feed.clientHeight + 24;
+        feed.scrollBy({ top: e.deltaY > 0 ? step : -step, behavior: 'smooth' });
+        setTimeout(() => { wheelLock = false; }, 320);
+    }, { passive: false });
+
+    let touchStartY = 0;
+    feed.addEventListener('touchstart', (e) => {
+        if (e.touches.length) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    feed.addEventListener('touchend', (e) => {
+        if (!e.changedTouches.length) return;
+        const deltaY = touchStartY - e.changedTouches[0].clientY;
+        if (Math.abs(deltaY) > 45) {
+            const step = feed.clientHeight + 24;
+            feed.scrollBy({ top: deltaY > 0 ? step : -step, behavior: 'smooth' });
+        }
+    }, { passive: true });
+})();
+
+async function toggleShortLike(planId, btnEl) {
+    try {
+        const res = await fetch(`/api/shorts/like/${planId}`, { method: 'POST' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const rail = btnEl.parentElement;
+        const countEl = rail.querySelector('.real-like-count');
+        if (countEl) countEl.textContent = data.real_likes;
+        if (data.liked) {
+            btnEl.className = 'btn-bold w-11 h-11 rounded-full flex items-center justify-center text-lg bg-pink-600 text-white';
+        } else {
+            btnEl.className = 'btn-bold w-11 h-11 rounded-full flex items-center justify-center text-lg bg-purple-950/90 text-pink-300 border border-pink-400/30';
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
+</script>
+""")
+
+PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
+<section class="max-w-5xl mx-auto px-4 py-10 sm:py-12 pb-20 space-y-8">
+    <!-- User Identity Card -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/40 flex flex-col sm:flex-row items-center gap-6 shadow-2xl">
+        <img src="{{ avatar_url }}" alt="{{ profile.display_name }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-purple-950 border border-purple-400/40 p-1 shrink-0">
+        <div class="text-center sm:text-left space-y-1.5 flex-grow">
+            <h1 class="text-2xl sm:text-3xl font-black text-white">{{ profile.display_name }}</h1>
+            <p class="text-xs sm:text-sm font-mono text-purple-300">UID: <strong class="text-white">{{ profile.uid }}</strong></p>
+            <p class="text-xs text-purple-200/70">Account Created: {{ profile.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="glass-card rounded-2xl p-5 border border-purple-500/35">
+            <span class="text-xs uppercase font-bold text-purple-400">Total Purchased Plans</span>
+            <p class="text-2xl sm:text-3xl font-black text-white mt-1">{{ total_purchased }}</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5 border border-purple-500/35">
+            <span class="text-xs uppercase font-bold text-emerald-400">Total Successful Payments</span>
+            <p class="text-2xl sm:text-3xl font-black text-white mt-1">₹{{ total_successful_payments }}</p>
+        </div>
+    </div>
+
+    <!-- Purchase History -->
+    <div class="glass-card rounded-3xl border border-purple-500/40 overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-purple-900/50 font-black text-white text-base">Purchase History</div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                    <tr class="bg-purple-950/60 text-purple-300 text-[10px] sm:text-xs uppercase border-b border-purple-900/50">
+                        <th class="p-3 sm:p-4">Plan Name</th>
+                        <th class="p-3 sm:p-4">Purchase Date</th>
+                        <th class="p-3 sm:p-4">Amount Paid</th>
+                        <th class="p-3 sm:p-4">Payment Status</th>
+                        <th class="p-3 sm:p-4">UTR Reference</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-purple-900/30">
+                    {% for order in orders %}
+                    <tr class="hover:bg-purple-900/10 transition">
+                        <td class="p-3 sm:p-4 font-bold text-white">{{ order.plan_name }}</td>
+                        <td class="p-3 sm:p-4 text-purple-200/80">{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="p-3 sm:p-4 font-bold text-white">₹{{ order.amount }}</td>
+                        <td class="p-3 sm:p-4">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if order.status == 'Approved' %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% elif order.status == 'Rejected' %}bg-red-950 text-red-300 border border-red-500/30{% else %}bg-amber-950 text-amber-300 border border-amber-500/30{% endif %}">
+                                {{ order.status }}
+                            </span>
+                        </td>
+                        <td class="p-3 sm:p-4 font-mono text-purple-300">{{ order.utr }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="p-8 text-center text-purple-300/60">No purchases recorded for this profile yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
 """)
 
 ADMIN_LOGIN_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
@@ -1012,11 +1451,11 @@ ADMIN_LOGIN_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 """)
 
 ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
-<div class="max-w-7xl mx-auto px-4 py-8 overflow-hidden">
-    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+<div class="max-w-7xl mx-auto px-4 py-8 overflow-hidden space-y-8">
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl sm:text-3xl font-black text-white">Admin Dashboard</h1>
-            <p class="text-purple-300/70 text-xs sm:text-sm">Manage plan orders & UTR verification.</p>
+            <p class="text-purple-300/70 text-xs sm:text-sm">Manage plans, demo videos, UPI ID, and orders.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
             <a href="/" class="btn-bold px-4 py-2.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs border border-purple-500/30">
@@ -1027,8 +1466,21 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
             </a>
         </div>
     </div>
-    
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2">
+          {% for category, message in messages %}
+            <div class="p-3.5 rounded-xl text-xs sm:text-sm font-bold {% if category == 'error' %}bg-red-950/80 text-red-200 border border-red-500/40{% else %}bg-emerald-950/80 text-emerald-200 border border-emerald-500/40{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30">
             <span class="text-[11px] text-purple-400 font-semibold uppercase">Total Visits</span>
             <h3 class="text-xl sm:text-2xl font-black text-white mt-1">{{ stats.visits }}</h3>
@@ -1047,6 +1499,68 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
         </div>
     </div>
 
+    <!-- Change UPI ID Section -->
+    <div class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-500/40 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="text-lg sm:text-xl font-black text-white">Change UPI ID</h2>
+            <span class="text-xs font-mono px-3 py-1.5 rounded-xl bg-purple-950 text-emerald-300 border border-emerald-500/30">
+                Active UPI ID: <strong>{{ config.upi_id }}</strong>
+            </span>
+        </div>
+        <form action="/admin/upi/update" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1.5">New UPI ID *</label>
+                <input type="text" name="new_upi_id" required placeholder="merchant@bank" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm font-mono">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1.5">Merchant / Payee Name</label>
+                <input type="text" name="upi_name" value="{{ config.upi_name }}" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
+            </div>
+            <div>
+                <button type="submit" class="btn-bold w-full py-3 px-5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Plans Management -->
+    <div class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-500/40 shadow-xl space-y-5">
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg sm:text-xl font-black text-white">Plans & Demo Videos ({{ plans|length }})</h2>
+            <button type="button" onclick="openPlanModal()" class="btn-bold px-4 py-2.5 shiny-btn text-white text-xs sm:text-sm shadow-lg">
+                <i class="fa-solid fa-plus mr-1"></i> Add Plan
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for p in plans %}
+            <div class="glass-card rounded-2xl p-4 border border-purple-500/30 flex flex-col justify-between space-y-3">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black px-2.5 py-0.5 rounded-full {% if p.enabled %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% else %}bg-red-950 text-red-300 border border-red-500/30{% endif %}">
+                            {% if p.enabled %}Active{% else %}Inactive{% endif %}
+                        </span>
+                        <span class="text-sm font-black text-white">₹{{ p.price }}</span>
+                    </div>
+                    <h3 class="text-base font-black text-white">{{ p.title }}</h3>
+                    <p class="text-xs text-purple-200/75">Videos: {{ p.videos_count }} • Validity: {{ p.validity }}</p>
+                    <p class="text-[11px] font-mono text-purple-300/80 truncate">Demo URLs: {{ p.demo_video_urls or 'None' }}</p>
+                </div>
+                <div class="flex items-center gap-2 pt-2 border-t border-purple-900/40">
+                    <button type="button" onclick='editPlan({{ p | tojson | safe }})' class="btn-bold flex-1 py-2 px-3 bg-purple-800 hover:bg-purple-700 text-white text-xs">
+                        Edit Plan
+                    </button>
+                    <a href="/admin/plan/delete/{{ p.id }}" onclick="return confirm('Delete this plan?');" class="btn-bold py-2 px-3 bg-red-950 hover:bg-red-900 text-red-200 text-xs">
+                        Delete
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Orders Table -->
     <div class="glass-card rounded-2xl border border-purple-500/40 overflow-hidden shadow-2xl">
         <div class="p-4 sm:p-5 border-b border-purple-900/50 font-bold text-white text-sm">Plan Payment Orders & UTR Submissions</div>
         <div class="overflow-x-auto">
@@ -1054,6 +1568,7 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
                 <thead>
                     <tr class="bg-purple-950/60 text-purple-300 text-[10px] sm:text-xs uppercase border-b border-purple-900/50">
                         <th class="p-3 sm:p-4">Order ID / Date</th>
+                        <th class="p-3 sm:p-4">User UID</th>
                         <th class="p-3 sm:p-4">Plan</th>
                         <th class="p-3 sm:p-4">Amount</th>
                         <th class="p-3 sm:p-4">UTR Number</th>
@@ -1069,6 +1584,7 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
                             <span class="font-mono font-bold text-white block">{{ order.order_id }}</span>
                             <span class="text-[10px] text-purple-400">{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
                         </td>
+                        <td class="p-3 sm:p-4 font-mono text-purple-200">{{ order.user_uid or '-' }}</td>
                         <td class="p-3 sm:p-4 font-semibold text-purple-200">{{ order.plan_name }}</td>
                         <td class="p-3 sm:p-4 font-bold text-white">₹{{ order.amount }}</td>
                         <td class="p-3 sm:p-4 font-mono text-purple-300">{{ order.utr }}</td>
@@ -1092,13 +1608,98 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="7" class="p-8 text-center text-purple-400/60">No plan payment orders submitted yet.</td></tr>
+                    <tr><td colspan="8" class="p-8 text-center text-purple-400/60">No plan payment orders submitted yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 </div>
+
+<!-- Add / Edit Plan Modal -->
+<div id="admin-plan-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-card max-w-xl w-full rounded-3xl p-6 border border-purple-500/40 space-y-4 shadow-2xl pop-animate">
+        <div class="flex items-center justify-between">
+            <h3 id="admin-plan-modal-title" class="text-lg font-black text-white">Add Plan</h3>
+            <button type="button" onclick="closePlanModal()" class="text-purple-300 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form action="/admin/plan/save" method="POST" class="space-y-3.5">
+            <input type="hidden" name="plan_id" id="admin_plan_id">
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Plan Name *</label>
+                <input type="text" name="title" id="admin_plan_title" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Price (₹) *</label>
+                    <input type="number" name="price" id="admin_plan_price" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Videos *</label>
+                    <input type="text" name="videos_count" id="admin_plan_videos" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Validity *</label>
+                    <input type="text" name="validity" id="admin_plan_validity" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Image URL *</label>
+                <input type="text" name="image_url" id="admin_plan_image" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Demo Video URLs (Comma-Separated)</label>
+                <input type="text" name="demo_video_urls" id="admin_plan_demos" placeholder="https://.../demo1.mp4, https://.../demo2.mp4" class="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-xs font-mono">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Description *</label>
+                <textarea name="description" id="admin_plan_desc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm"></textarea>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-purple-200">
+                <input type="checkbox" name="enabled" id="admin_plan_enabled" checked class="w-4 h-4 accent-purple-600">
+                Active Plan
+            </label>
+            <div class="flex gap-2.5 pt-2">
+                <button type="submit" class="btn-bold flex-1 py-3 px-4 shiny-btn text-white text-sm">Save Plan</button>
+                <button type="button" onclick="closePlanModal()" class="btn-bold py-3 px-4 bg-purple-950 text-purple-200 text-sm">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openPlanModal() {
+    document.getElementById('admin-plan-modal-title').textContent = 'Add Plan';
+    document.getElementById('admin_plan_id').value = '';
+    document.getElementById('admin_plan_title').value = '';
+    document.getElementById('admin_plan_price').value = '99';
+    document.getElementById('admin_plan_videos').value = '10000+';
+    document.getElementById('admin_plan_validity').value = '180 days';
+    document.getElementById('admin_plan_image').value = '';
+    document.getElementById('admin_plan_demos').value = '';
+    document.getElementById('admin_plan_desc').value = '';
+    document.getElementById('admin_plan_enabled').checked = true;
+    document.getElementById('admin-plan-modal').classList.remove('hidden');
+}
+
+function editPlan(p) {
+    document.getElementById('admin-plan-modal-title').textContent = 'Edit Plan';
+    document.getElementById('admin_plan_id').value = p.id;
+    document.getElementById('admin_plan_title').value = p.title;
+    document.getElementById('admin_plan_price').value = p.price;
+    document.getElementById('admin_plan_videos').value = p.videos_count;
+    document.getElementById('admin_plan_validity').value = p.validity;
+    document.getElementById('admin_plan_image').value = p.image_url;
+    document.getElementById('admin_plan_demos').value = p.demo_video_urls || '';
+    document.getElementById('admin_plan_desc').value = p.description;
+    document.getElementById('admin_plan_enabled').checked = !!p.enabled;
+    document.getElementById('admin-plan-modal').classList.remove('hidden');
+}
+
+function closePlanModal() {
+    document.getElementById('admin-plan-modal').classList.add('hidden');
+}
+</script>
 """)
 
 if __name__ == '__main__':
