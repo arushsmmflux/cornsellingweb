@@ -10,7 +10,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dockhive_secure_secret_key_2026')
 
-# Read-only / ephemeral filesystem fallback for SQLite
 if os.environ.get('VERCEL'):
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:////tmp/dockhive_plans.db'
 else:
@@ -20,7 +19,7 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
 # ==========================================
-# 🛠️ INITIAL CONFIGURATION & SAMPLE DATA
+# INITIAL CONFIGURATION & SAMPLE DATA
 # ==========================================
 DEFAULT_CONFIG = {
     'site_name': 'DockHive',
@@ -409,7 +408,7 @@ def send_telegram_notification(order_info):
             f"⏳ *Status:* Pending Verification"
         )
         try:
-            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": message, "parse_mode": "Markdown"}, timeout=4)
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": message, "parse_mode": "Markdown"}, timeout=3)
         except Exception as e:
             print("Telegram error:", e)
 
@@ -741,7 +740,7 @@ def admin_order_status(order_id, status):
     if status in ['Pending', 'Approved', 'Rejected']:
         order.status = status
         db.session.commit()
-    return redirect(url_for('admin_dashboard'))
+    return redirect(url_for('admin_dashboard') + '#admin-payments-section')
 
 # --- SHARED COMPONENTS & TEMPLATES ---
 VERIFIED_TICK_SVG = """
@@ -757,11 +756,13 @@ BASE_HEAD = """
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>{{ config.site_name }}</title>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        html, body { background-color: #070112; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; touch-action: manipulation; }
-        .glass-card { background: rgba(18, 5, 40, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(139, 92, 246, 0.24); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+        html, body { background-color: #060110; color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; touch-action: manipulation; }
+        .glass-card { background: linear-gradient(160deg, rgba(22, 7, 48, 0.94) 0%, rgba(10, 3, 24, 0.96) 100%); border: 1px solid rgba(139, 92, 246, 0.25); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
 
         @keyframes continuousShine {
             0% { transform: translateX(-160%) rotate(25deg); }
@@ -773,10 +774,10 @@ BASE_HEAD = """
             position: absolute;
             top: -50%;
             left: -50%;
-            width: 50%;
+            width: 45%;
             height: 200%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent);
-            animation: continuousShine 3.6s linear infinite;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+            animation: continuousShine 4s linear infinite;
             pointer-events: none;
         }
         .shiny-btn { background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%); }
@@ -784,26 +785,19 @@ BASE_HEAD = """
 
         .btn-bold {
             font-weight: 800;
-            letter-spacing: 0.02em;
-            border-radius: 0.875rem;
-            transition: transform 0.14s ease, filter 0.16s ease, opacity 0.16s ease;
+            letter-spacing: 0.015em;
+            border-radius: 0.85rem;
+            transition: transform 0.12s ease, filter 0.14s ease, opacity 0.14s ease;
         }
-        .btn-bold:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.07); }
-        .btn-bold:active:not(:disabled) { transform: scale(0.98); }
+        .btn-bold:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+        .btn-bold:active:not(:disabled) { transform: scale(0.97); }
         .btn-bold:disabled { opacity: 0.55; cursor: not-allowed; }
 
-        @keyframes subtleShake {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-3px); }
-            40%, 80% { transform: translateX(3px); }
-        }
-        .animate-shake { animation: subtleShake 2.6s ease-in-out infinite; }
-
         @keyframes popFadeIn {
-            from { opacity: 0; transform: translateY(8px) scale(0.97); }
+            from { opacity: 0; transform: translateY(6px) scale(0.98); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .pop-animate { animation: popFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .pop-animate { animation: popFadeIn 0.16s ease-out forwards; }
 
         @keyframes drawCheck {
             0% { stroke-dashoffset: 48; }
@@ -813,76 +807,94 @@ BASE_HEAD = """
             0% { transform: scale(0.75); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
         }
-        .check-ring { animation: scaleRing 0.25s ease-out forwards; }
+        .check-ring { animation: scaleRing 0.22s ease-out forwards; }
         .check-path {
             stroke-dasharray: 48;
             stroke-dashoffset: 48;
-            animation: drawCheck 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+            animation: drawCheck 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
         }
 
-        .bottom-nav-bar {
-            padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+        /* Sleek DockHive Bottom Navigation Bar */
+        .bottom-nav-wrap {
+            padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
         }
-        .nav-pill {
+        .nav-item {
             position: relative;
-            transition: color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.45rem 0.25rem;
+            border-radius: 1rem;
+            transition: color 0.15s ease, background-color 0.15s ease;
         }
-        .nav-pill-active {
-            background: linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(37, 99, 235, 0.24));
-            border: 1px solid rgba(167, 139, 250, 0.42);
+        .nav-item-active {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.26), rgba(37, 99, 235, 0.22));
             color: #ffffff;
+            box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35);
+        }
+        .nav-item-active::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            width: 18px;
+            height: 2.5px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #a855f7, #60a5fa);
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col pb-24 antialiased selection:bg-purple-500 selection:text-white">
-    <header class="glass-card sticky top-0 z-30 border-b border-purple-900/60">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+<body class="min-h-screen flex flex-col {% if active_nav == 'shorts' %}pb-16{% else %}pb-24{% endif %} antialiased selection:bg-purple-500 selection:text-white">
+    <header class="sticky top-0 z-30 border-b border-purple-500/20 bg-[#070112]/90 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-1.5 min-w-0">
-                <span class="text-xl md:text-2xl font-black bg-gradient-to-r from-purple-400 via-indigo-300 to-blue-400 bg-clip-text text-transparent tracking-tight truncate">{{ config.site_name }}</span>
+                <span class="text-lg sm:text-xl font-black bg-gradient-to-r from-purple-400 via-indigo-200 to-blue-400 bg-clip-text text-transparent tracking-tight truncate">{{ config.site_name }}</span>
                 """ + VERIFIED_TICK_SVG + """
             </a>
-            <a href="/admin/login" class="btn-bold px-3.5 py-2 text-xs sm:text-sm bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-lg border border-indigo-400/30 flex items-center gap-1.5 shrink-0">
-                <i class="fa-solid fa-lock text-xs"></i> Admin
+            {% if active_nav != 'shorts' %}
+            <a href="/admin/login" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-purple-200/75 hover:text-white bg-purple-950/60 hover:bg-purple-900/70 border border-purple-500/25 flex items-center gap-1 transition shrink-0">
+                <i class="fa-solid fa-lock text-[10px]"></i> Admin
             </a>
+            {% endif %}
         </div>
     </header>
 
     <main class="flex-grow">{% block content %}{% endblock %}</main>
 
     {% if active_nav != 'shorts' %}
-    <a href="{{ config.telegram_support }}" target="_blank" aria-label="Telegram Support" class="fixed bottom-24 right-4 sm:right-6 z-30 bg-blue-600 hover:bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-2xl transition transform hover:scale-105 active:scale-95 border border-blue-400/40">
+    <a href="{{ config.telegram_support }}" target="_blank" aria-label="Telegram Support" class="fixed bottom-20 right-4 sm:right-6 z-30 bg-blue-600 hover:bg-blue-500 text-white w-11 h-11 rounded-full flex items-center justify-center text-lg shadow-xl transition transform hover:scale-105 active:scale-95 border border-blue-400/40">
         <i class="fa-brands fa-telegram"></i>
     </a>
-    <footer class="glass-card border-t border-purple-900/60 py-6 mt-12 text-center text-xs md:text-sm text-purple-300/60 px-4">
+    <footer class="border-t border-purple-900/50 bg-[#060110] py-6 mt-12 text-center text-xs text-purple-300/60 px-4">
         <p>&copy; 2026 {{ config.site_name }}. All rights reserved.</p>
     </footer>
     {% endif %}
 
-    <!-- Redesigned Fixed Bottom Navigation Bar -->
-    <nav aria-label="Primary Navigation" class="bottom-nav-bar fixed bottom-0 inset-x-0 z-40 border-t border-purple-500/30 bg-[#090216]/95 backdrop-blur-xl shadow-[0_-8px_28px_rgba(0,0,0,0.65)]">
-        <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5 px-2.5 pt-1.5">
-            <a href="/" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'home' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-house text-[15px] sm:text-base mb-0.5 {% if active_nav == 'home' %}text-purple-300{% endif %}"></i>
-                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">Home</span>
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav aria-label="Bottom Navigation" class="bottom-nav-wrap fixed bottom-0 inset-x-0 z-40 border-t border-purple-500/25 bg-[#070113]/95 backdrop-blur-lg shadow-[0_-6px_24px_rgba(0,0,0,0.7)]">
+        <div class="max-w-xl mx-auto grid grid-cols-4 gap-1 px-2 pt-1">
+            <a href="/" class="nav-item {% if active_nav == 'home' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-house text-sm mb-0.5 {% if active_nav == 'home' %}text-purple-300{% endif %}"></i>
+                <span class="text-[10px] tracking-tight leading-none">Home</span>
             </a>
-            <a href="/plans" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'plans' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-layer-group text-[15px] sm:text-base mb-0.5 {% if active_nav == 'plans' %}text-blue-300{% endif %}"></i>
-                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">All Plans</span>
+            <a href="/plans" class="nav-item {% if active_nav == 'plans' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-layer-group text-sm mb-0.5 {% if active_nav == 'plans' %}text-blue-300{% endif %}"></i>
+                <span class="text-[10px] tracking-tight leading-none">All Plans</span>
             </a>
-            <a href="/shorts" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'shorts' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-clapperboard text-[15px] sm:text-base mb-0.5 {% if active_nav == 'shorts' %}text-purple-300{% endif %}"></i>
-                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">Demo Shorts</span>
+            <a href="/shorts" class="nav-item {% if active_nav == 'shorts' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-clapperboard text-sm mb-0.5 {% if active_nav == 'shorts' %}text-purple-300{% endif %}"></i>
+                <span class="text-[10px] tracking-tight leading-none">Demo Shorts</span>
             </a>
-            <a href="/profile" class="nav-pill flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl {% if active_nav == 'profile' %}nav-pill-active font-extrabold{% else %}text-purple-200/65 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-user text-[15px] sm:text-base mb-0.5 {% if active_nav == 'profile' %}text-blue-300{% endif %}"></i>
-                <span class="text-[10px] sm:text-[11px] tracking-tight leading-tight">My Profile</span>
+            <a href="/profile" class="nav-item {% if active_nav == 'profile' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
+                <i class="fa-solid fa-user text-sm mb-0.5 {% if active_nav == 'profile' %}text-blue-300{% endif %}"></i>
+                <span class="text-[10px] tracking-tight leading-none">My Profile</span>
             </a>
         </div>
     </nav>
 
     <!-- 18+ Age Verification Popup -->
-    <div id="age-gate-backdrop" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div id="age-gate-card" class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 border border-purple-500/50 text-center space-y-5 shadow-2xl pop-animate">
+    <div id="age-gate-backdrop" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="age-gate-card" class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 border border-purple-500/45 text-center space-y-5 shadow-2xl pop-animate">
             <div class="w-14 h-14 mx-auto rounded-2xl bg-purple-900/60 border border-purple-400/30 flex items-center justify-center text-purple-300 text-2xl font-black">
                 18+
             </div>
@@ -898,8 +910,13 @@ BASE_HEAD = """
                     NO, I'M UNDER 18
                 </button>
             </div>
-            <div id="under-18-block" class="hidden p-4 rounded-2xl bg-red-950/70 border border-red-500/40 text-red-200 text-sm font-bold">
-                This website is not for under 18.
+            <div id="under-18-block" class="hidden space-y-4">
+                <div class="p-4 rounded-2xl bg-red-950/75 border border-red-500/40 text-red-200 text-sm font-bold">
+                    This website is not for under 18.
+                </div>
+                <button type="button" onclick="resetAgeGateOptions()" class="btn-bold w-full py-3 px-4 bg-purple-800 hover:bg-purple-700 text-white text-xs sm:text-sm border border-purple-400/35">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to Options
+                </button>
             </div>
         </div>
     </div>
@@ -916,8 +933,15 @@ BASE_HEAD = """
             if (isBlocked) {
                 if (btns) btns.classList.add('hidden');
                 if (msg) msg.classList.remove('hidden');
+            } else {
+                if (btns) btns.classList.remove('hidden');
+                if (msg) msg.classList.add('hidden');
             }
         }
+        window.resetAgeGateOptions = function() {
+            localStorage.removeItem(AGE_KEY);
+            showAgeGate(false);
+        };
         window.confirmAge = function(isAdult) {
             if (isAdult) {
                 localStorage.setItem(AGE_KEY, 'yes');
@@ -950,7 +974,7 @@ PLAN_CARD_GRID = """
             <div class="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-lg shadow-lg tracking-wider flex items-center gap-1 border border-amber-400/40">
                 <i class="fa-solid fa-tag"></i> 70% OFF
             </div>
-            <div class="absolute top-3 right-3 bg-purple-950/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold text-purple-200 border border-purple-500/40">
+            <div class="absolute top-3 right-3 bg-purple-950/90 px-3 py-1 rounded-full text-xs font-semibold text-purple-200 border border-purple-500/40">
                 <i class="fa-solid fa-video text-purple-400 mr-1"></i> {{ plan.videos_count }}
             </div>
         </div>
@@ -990,7 +1014,7 @@ PLAN_CARD_GRID = """
 INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <section class="py-10 md:py-14 px-4 text-center">
     <div class="max-w-4xl mx-auto space-y-3">
-        <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/40 shadow-inner">
+        <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/40">
             <i class="fa-solid fa-bolt text-amber-400"></i> Premium Learning Platform
         </span>
         <div class="flex items-center justify-center gap-2 px-2">
@@ -1003,9 +1027,9 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             {{ config.site_caption }}
         </p>
 
-        <!-- Sample / Demo Purchase Notification Slider -->
+        <!-- Sample / Demo Purchase Notification Ticker -->
         <div class="max-w-xl mx-auto pt-2">
-            <div id="sample-order-slider" class="glass-card rounded-2xl px-4 py-3 border border-purple-500/35 flex flex-col sm:flex-row items-center justify-between gap-2 text-left transition-opacity duration-200">
+            <div id="sample-order-slider" class="glass-card rounded-2xl px-4 py-3 border border-purple-500/35 flex flex-col sm:flex-row items-center justify-between gap-2 text-left">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
                     <p id="sample-order-text" class="text-xs sm:text-sm font-semibold text-white truncate">
@@ -1025,8 +1049,8 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </section>
 
 <!-- Time-Based Offer Popup (3 Minutes Trigger) -->
-<div id="offer-popup" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div id="offer-card" class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 border border-purple-500/50 shadow-2xl relative text-center space-y-4 animate-shake">
+<div id="offer-popup" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="offer-card" class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 border border-purple-500/50 shadow-2xl relative text-center space-y-4 pop-animate">
         <button type="button" onclick="closeOfferPopup()" class="absolute top-4 right-4 text-purple-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
         <span class="px-3 py-1 rounded-full text-xs font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
             <i class="fa-solid fa-bolt mr-1"></i> Featured Recommendation
@@ -1052,16 +1076,11 @@ const sampleNamesData = {{ sample_names | tojson | safe }};
 let popupShown = false;
 
 function updateSampleNotificationSlider() {
-    const box = document.getElementById('sample-order-slider');
     const textEl = document.getElementById('sample-order-text');
-    if (!box || !textEl || !plansData.length || !sampleNamesData.length) return;
+    if (!textEl || !plansData.length || !sampleNamesData.length) return;
     const person = sampleNamesData[Math.floor(Math.random() * sampleNamesData.length)];
     const plan = plansData[Math.floor(Math.random() * plansData.length)];
-    box.style.opacity = '0.25';
-    setTimeout(() => {
-        textEl.textContent = `${person} purchased ${plan.title} – ₹${plan.price}`;
-        box.style.opacity = '1';
-    }, 150);
+    textEl.textContent = `${person} purchased ${plan.title} – ₹${plan.price}`;
 }
 
 function checkPopupTimer() {
@@ -1277,7 +1296,7 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </div>
 
 <!-- UPI Redirection / Availability Modal -->
-<div id="upi-redirect-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="upi-redirect-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-6 sm:p-7 border border-purple-500/45 text-center space-y-4 shadow-2xl pop-animate">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-white p-2 flex items-center justify-center shadow-lg">
             <img id="upi-modal-logo-img" src="" data-fallback="" alt="UPI App" referrerpolicy="no-referrer" class="w-full h-full object-contain" onerror="handleUpiLogoError(this, '');">
@@ -1318,7 +1337,7 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </div>
 
 <!-- Step 1: Submitting Loading Popup -->
-<div id="payment-loading-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="payment-loading-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-8 border border-purple-500/45 text-center flex flex-col items-center gap-4 shadow-2xl pop-animate">
         <div class="w-14 h-14 border-4 border-purple-900 border-t-purple-400 rounded-full animate-spin"></div>
         <h3 class="text-xl font-black text-white">Submitting Your Payment...</h3>
@@ -1327,7 +1346,7 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </div>
 
 <!-- Step 2A: Payment Success Popup with Animated Green Checkmark -->
-<div id="payment-success-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="payment-success-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-7 border border-emerald-500/45 text-center flex flex-col items-center gap-4 shadow-2xl pop-animate">
         <div class="check-ring w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center">
             <svg class="w-9 h-9 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -1346,7 +1365,7 @@ PAYMENT_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </div>
 
 <!-- Step 2B: Payment Error Popup -->
-<div id="payment-error-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="payment-error-popup" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-7 border border-red-500/45 text-center flex flex-col items-center gap-4 shadow-2xl pop-animate">
         <div class="w-14 h-14 rounded-full bg-red-500/15 border border-red-400/40 flex items-center justify-center text-red-400 text-2xl">
             <i class="fa-solid fa-triangle-exclamation"></i>
@@ -1452,7 +1471,7 @@ function startUpiRedirect(appKey, appLabel) {
                 document.getElementById('upi-redirect-modal').classList.add('hidden');
             }
         }, 1800);
-    }, 2400);
+    }, 2200);
 }
 
 function tryAnotherUpiApp() {
@@ -1553,9 +1572,10 @@ async function handlePaymentSubmit(e) {
 SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <style>
     .reels-viewport {
-        height: calc(100dvh - 118px);
-        overflow-y: scroll;
+        height: calc(100dvh - 106px);
+        overflow-y: auto;
         scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-y: contain;
         scrollbar-width: none;
@@ -1566,7 +1586,17 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         width: 100%;
         scroll-snap-align: start;
         scroll-snap-stop: always;
-        transform: translateZ(0);
+        transform: translate3d(0, 0, 0);
+        will-change: transform;
+    }
+    @keyframes pausePulse {
+        0% { opacity: 0; transform: scale(0.75); }
+        25% { opacity: 1; transform: scale(1); }
+        85% { opacity: 1; transform: scale(1); }
+        100% { opacity: 0; transform: scale(1.12); }
+    }
+    .pause-anim-active {
+        animation: pausePulse 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 </style>
 
@@ -1574,7 +1604,7 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     {% if shorts %}
     <div id="reels-viewport" class="reels-viewport w-full max-w-[460px] relative">
         {% for item in shorts %}
-        <div class="reel-slide relative flex items-center justify-center bg-black select-none">
+        <div class="reel-slide relative flex items-center justify-center bg-black select-none" onclick="togglePlayPause(this)">
             <video
                 data-plan-id="{{ item.plan_id }}"
                 data-src="{{ item.video_url }}"
@@ -1585,15 +1615,21 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                 muted
                 preload="{% if loop.index0 == 0 %}auto{% else %}metadata{% endif %}"
                 oncontextmenu="return false;"
-                onclick="togglePlayPause(this)"
-                class="reels-video w-full h-full object-contain bg-black"
+                class="reels-video w-full h-full object-contain bg-black pointer-events-none"
             ></video>
 
+            <!-- Center Pause / Play Animation Badge -->
+            <div class="reel-state-badge pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0">
+                <div class="w-16 h-16 rounded-full bg-black/70 border border-white/25 flex items-center justify-center text-white text-2xl shadow-2xl">
+                    <i class="reel-state-icon fa-solid fa-pause"></i>
+                </div>
+            </div>
+
             <!-- Minimal Right Thumbs-Up Control -->
-            <div class="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-1">
+            <div class="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-1" onclick="event.stopPropagation();">
                 <button
                     type="button"
-                    onclick="event.stopPropagation(); toggleReelLike({{ item.plan_id }}, this);"
+                    onclick="toggleReelLike({{ item.plan_id }}, this);"
                     aria-label="Thumbs up"
                     class="w-10 h-10 rounded-full flex items-center justify-center text-base transition-transform active:scale-90 {% if item.user_liked %}bg-purple-600 text-white shadow-lg{% else %}bg-black/65 text-white/90 border border-white/20{% endif %}"
                 >
@@ -1604,7 +1640,7 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             </div>
 
             <!-- Minimal Bottom Bar: Plan Name, Price & Buy Now -->
-            <div class="absolute inset-x-0 bottom-0 z-20 p-3.5 bg-gradient-to-t from-black/90 via-black/55 to-transparent flex items-center justify-between gap-3">
+            <div class="absolute inset-x-0 bottom-0 z-20 p-3.5 bg-gradient-to-t from-black/90 via-black/55 to-transparent flex items-center justify-between gap-3" onclick="event.stopPropagation();">
                 <div class="min-w-0">
                     <div class="text-sm sm:text-base font-black text-white truncate drop-shadow">{{ item.title }}</div>
                     <div class="text-sm font-extrabold text-purple-200 drop-shadow">₹{{ item.price }}</div>
@@ -1626,6 +1662,7 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <script>
 (function() {
     const viewport = document.getElementById('reels-viewport');
+    const slides = Array.from(document.querySelectorAll('.reel-slide'));
     const videos = Array.from(document.querySelectorAll('.reels-video'));
     if (!viewport || !videos.length) return;
 
@@ -1648,55 +1685,39 @@ SHORTS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
     const io = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
-            if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
-                const idx = videos.indexOf(entry.target);
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+                const idx = slides.indexOf(entry.target);
                 if (idx !== -1 && idx !== activeIndex) {
                     applyPlaybackState(idx);
                 }
             }
         });
-    }, { root: viewport, threshold: [0.7] });
+    }, { root: viewport, threshold: [0.65] });
 
-    videos.forEach((v) => io.observe(v));
+    slides.forEach((s) => io.observe(s));
     applyPlaybackState(0);
-
-    let scrollLock = false;
-    function goToSlide(targetIdx) {
-        if (scrollLock) return;
-        const clamped = Math.max(0, Math.min(videos.length - 1, targetIdx));
-        if (clamped === activeIndex) return;
-        scrollLock = true;
-        applyPlaybackState(clamped);
-        viewport.scrollTo({ top: clamped * viewport.clientHeight, behavior: 'smooth' });
-        setTimeout(() => { scrollLock = false; }, 220);
-    }
-
-    viewport.addEventListener('wheel', (e) => {
-        if (Math.abs(e.deltaY) < 14) return;
-        e.preventDefault();
-        goToSlide(activeIndex + (e.deltaY > 0 ? 1 : -1));
-    }, { passive: false });
-
-    let touchY = 0;
-    viewport.addEventListener('touchstart', (e) => {
-        if (e.touches.length) touchY = e.touches[0].clientY;
-    }, { passive: true });
-
-    viewport.addEventListener('touchend', (e) => {
-        if (!e.changedTouches.length) return;
-        const diff = touchY - e.changedTouches[0].clientY;
-        if (Math.abs(diff) > 42) {
-            goToSlide(activeIndex + (diff > 0 ? 1 : -1));
-        }
-    }, { passive: true });
 })();
 
-function togglePlayPause(vid) {
+function triggerPauseAnimation(slideEl, isPaused) {
+    const badge = slideEl.querySelector('.reel-state-badge');
+    const icon = slideEl.querySelector('.reel-state-icon');
+    if (!badge || !icon) return;
+    icon.className = isPaused ? 'reel-state-icon fa-solid fa-pause' : 'reel-state-icon fa-solid fa-play';
+    badge.classList.remove('pause-anim-active');
+    void badge.offsetWidth;
+    badge.classList.add('pause-anim-active');
+}
+
+function togglePlayPause(slideEl) {
+    const vid = slideEl.querySelector('.reels-video');
+    if (!vid) return;
     vid.muted = false;
     if (vid.paused) {
         vid.play().catch(() => {});
+        triggerPauseAnimation(slideEl, false);
     } else {
         vid.pause();
+        triggerPauseAnimation(slideEl, true);
     }
 }
 
@@ -1788,7 +1809,7 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </section>
 
 <!-- Change Username Modal -->
-<div id="username-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="username-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-6 border border-purple-500/45 space-y-4 shadow-2xl pop-animate">
         <div class="flex items-center justify-between">
             <h2 class="text-lg font-black text-white">Change Username</h2>
@@ -1868,18 +1889,24 @@ ADMIN_LOGIN_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 """)
 
 ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
-<div class="max-w-7xl mx-auto px-4 py-8 overflow-hidden space-y-8">
+<div class="max-w-7xl mx-auto px-4 py-6 sm:py-8 overflow-hidden space-y-6">
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl sm:text-3xl font-black text-white">Admin Dashboard</h1>
-            <p class="text-purple-300/70 text-xs sm:text-sm">Manage plans, demo videos, UPI ID, and orders.</p>
+            <p class="text-purple-300/70 text-xs sm:text-sm">Review payment orders first or manage UPI, plans, and demo videos.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-            <a href="/" class="btn-bold px-4 py-2.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs border border-purple-500/30">
-                <i class="fa-solid fa-arrow-left mr-1"></i> Website
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="#admin-payments-section" class="btn-bold px-3.5 py-2 shiny-btn text-white text-xs shadow-md">
+                <i class="fa-solid fa-receipt mr-1"></i> Payments ({{ stats.pending }} Pending)
             </a>
-            <a href="/admin/logout" class="btn-bold px-4 py-2.5 bg-red-950/80 hover:bg-red-900 text-red-200 text-xs border border-red-500/30">
-                <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+            <a href="#admin-upi-section" class="btn-bold px-3 py-2 bg-purple-900/70 hover:bg-purple-800 text-purple-100 text-xs border border-purple-500/30">
+                UPI ID
+            </a>
+            <a href="#admin-plans-section" class="btn-bold px-3 py-2 bg-purple-900/70 hover:bg-purple-800 text-purple-100 text-xs border border-purple-500/30">
+                Plans
+            </a>
+            <a href="/admin/logout" class="btn-bold px-3 py-2 bg-red-950/80 hover:bg-red-900 text-red-200 text-xs border border-red-500/30">
+                Logout
             </a>
         </div>
     </div>
@@ -1898,88 +1925,30 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30">
+        <div class="glass-card p-4 rounded-2xl border border-purple-500/30">
             <span class="text-[11px] text-purple-400 font-semibold uppercase">Total Visits</span>
             <h3 class="text-xl sm:text-2xl font-black text-white mt-1">{{ stats.visits }}</h3>
         </div>
-        <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30">
-            <span class="text-[11px] text-amber-400 font-semibold uppercase">Pending</span>
+        <a href="#admin-payments-section" class="glass-card p-4 rounded-2xl border border-amber-500/40 hover:border-amber-400 transition block">
+            <span class="text-[11px] text-amber-400 font-semibold uppercase">Pending Payments</span>
             <h3 class="text-xl sm:text-2xl font-black text-white mt-1">{{ stats.pending }}</h3>
-        </div>
-        <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30">
+        </a>
+        <div class="glass-card p-4 rounded-2xl border border-purple-500/30">
             <span class="text-[11px] text-emerald-400 font-semibold uppercase">Approved</span>
             <h3 class="text-xl sm:text-2xl font-black text-white mt-1">{{ stats.approved }}</h3>
         </div>
-        <div class="glass-card p-4 sm:p-5 rounded-2xl border border-purple-500/30">
+        <div class="glass-card p-4 rounded-2xl border border-purple-500/30">
             <span class="text-[11px] text-blue-400 font-semibold uppercase">Revenue</span>
             <h3 class="text-xl sm:text-2xl font-black text-white mt-1">₹{{ stats.revenue }}</h3>
         </div>
     </div>
 
-    <!-- Change UPI ID Section -->
-    <div class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-500/40 shadow-xl space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h2 class="text-lg sm:text-xl font-black text-white">Change UPI ID</h2>
-            <span class="text-xs font-mono px-3 py-1.5 rounded-xl bg-purple-950 text-emerald-300 border border-emerald-500/30">
-                Active UPI ID: <strong>{{ config.upi_id }}</strong>
-            </span>
+    <!-- Payment Orders Table Placed Prominently for Fast Approval -->
+    <div id="admin-payments-section" class="glass-card rounded-2xl border border-purple-500/40 overflow-hidden shadow-2xl scroll-mt-20">
+        <div class="p-4 sm:p-5 border-b border-purple-900/50 flex items-center justify-between gap-2">
+            <span class="font-black text-white text-sm sm:text-base">Plan Payment Orders & UTR Submissions</span>
+            <span class="text-xs font-bold text-amber-300">{{ stats.pending }} Pending</span>
         </div>
-        <form action="/admin/upi/update" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-            <div>
-                <label class="block text-xs font-bold uppercase text-purple-300 mb-1.5">New UPI ID *</label>
-                <input type="text" name="new_upi_id" required placeholder="merchant@bank" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm font-mono">
-            </div>
-            <div>
-                <label class="block text-xs font-bold uppercase text-purple-300 mb-1.5">Merchant / Payee Name</label>
-                <input type="text" name="upi_name" value="{{ config.upi_name }}" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
-            </div>
-            <div>
-                <button type="submit" class="btn-bold w-full py-3 px-5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40">
-                    Save Changes
-                </button>
-            </div>
-        </form>
-    </div>
-
-    <!-- Plans Management -->
-    <div class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-500/40 shadow-xl space-y-5">
-        <div class="flex items-center justify-between gap-2">
-            <h2 class="text-lg sm:text-xl font-black text-white">Plans & Demo Videos ({{ plans|length }})</h2>
-            <button type="button" onclick="openPlanModal()" class="btn-bold px-4 py-2.5 shiny-btn text-white text-xs sm:text-sm shadow-lg">
-                <i class="fa-solid fa-plus mr-1"></i> Add Plan
-            </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {% for p in plans %}
-            <div class="glass-card rounded-2xl p-4 border border-purple-500/30 flex flex-col justify-between space-y-3">
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-black px-2.5 py-0.5 rounded-full {% if p.enabled %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% else %}bg-red-950 text-red-300 border border-red-500/30{% endif %}">
-                            {% if p.enabled %}Active{% else %}Inactive{% endif %}
-                        </span>
-                        <span class="text-sm font-black text-white">₹{{ p.price }}</span>
-                    </div>
-                    <h3 class="text-base font-black text-white">{{ p.title }}</h3>
-                    <p class="text-xs text-purple-200/75">Videos: {{ p.videos_count }} • Validity: {{ p.validity }}</p>
-                    <p class="text-[11px] font-mono text-purple-300/80 truncate">Demo URLs: {{ p.demo_video_urls or 'None' }}</p>
-                </div>
-                <div class="flex items-center gap-2 pt-2 border-t border-purple-900/40">
-                    <button type="button" onclick='editPlan({{ p | tojson | safe }})' class="btn-bold flex-1 py-2 px-3 bg-purple-800 hover:bg-purple-700 text-white text-xs">
-                        Edit Plan
-                    </button>
-                    <a href="/admin/plan/delete/{{ p.id }}" onclick="return confirm('Delete this plan?');" class="btn-bold py-2 px-3 bg-red-950 hover:bg-red-900 text-red-200 text-xs">
-                        Delete
-                    </a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-
-    <!-- Orders Table -->
-    <div class="glass-card rounded-2xl border border-purple-500/40 overflow-hidden shadow-2xl">
-        <div class="p-4 sm:p-5 border-b border-purple-900/50 font-bold text-white text-sm">Plan Payment Orders & UTR Submissions</div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
@@ -2031,10 +2000,71 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
             </table>
         </div>
     </div>
+
+    <!-- Change UPI ID Section -->
+    <div id="admin-upi-section" class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-500/40 shadow-xl space-y-4 scroll-mt-20">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="text-lg sm:text-xl font-black text-white">Change UPI ID</h2>
+            <span class="text-xs font-mono px-3 py-1.5 rounded-xl bg-purple-950 text-emerald-300 border border-emerald-500/30">
+                Active UPI ID: <strong>{{ config.upi_id }}</strong>
+            </span>
+        </div>
+        <form action="/admin/upi/update" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1.5">New UPI ID *</label>
+                <input type="text" name="new_upi_id" required placeholder="merchant@bank" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm font-mono">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1.5">Merchant / Payee Name</label>
+                <input type="text" name="upi_name" value="{{ config.upi_name }}" class="w-full px-4 py-3 rounded-xl bg-purple-950/60 border border-purple-500/30 text-white text-sm">
+            </div>
+            <div>
+                <button type="submit" class="btn-bold w-full py-3 px-5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Plans Management -->
+    <div id="admin-plans-section" class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-500/40 shadow-xl space-y-5 scroll-mt-20">
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg sm:text-xl font-black text-white">Plans & Demo Videos ({{ plans|length }})</h2>
+            <button type="button" onclick="openPlanModal()" class="btn-bold px-4 py-2.5 shiny-btn text-white text-xs sm:text-sm shadow-lg">
+                <i class="fa-solid fa-plus mr-1"></i> Add Plan
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for p in plans %}
+            <div class="glass-card rounded-2xl p-4 border border-purple-500/30 flex flex-col justify-between space-y-3">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black px-2.5 py-0.5 rounded-full {% if p.enabled %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% else %}bg-red-950 text-red-300 border border-red-500/30{% endif %}">
+                            {% if p.enabled %}Active{% else %}Inactive{% endif %}
+                        </span>
+                        <span class="text-sm font-black text-white">₹{{ p.price }}</span>
+                    </div>
+                    <h3 class="text-base font-black text-white">{{ p.title }}</h3>
+                    <p class="text-xs text-purple-200/75">Videos: {{ p.videos_count }} • Validity: {{ p.validity }}</p>
+                    <p class="text-[11px] font-mono text-purple-300/80 truncate">Demo URLs: {{ p.demo_video_urls or 'None' }}</p>
+                </div>
+                <div class="flex items-center gap-2 pt-2 border-t border-purple-900/40">
+                    <button type="button" onclick='editPlan({{ p | tojson | safe }})' class="btn-bold flex-1 py-2 px-3 bg-purple-800 hover:bg-purple-700 text-white text-xs">
+                        Edit Plan
+                    </button>
+                    <a href="/admin/plan/delete/{{ p.id }}" onclick="return confirm('Delete this plan?');" class="btn-bold py-2 px-3 bg-red-950 hover:bg-red-900 text-red-200 text-xs">
+                        Delete
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
 </div>
 
 <!-- Add / Edit Plan Modal -->
-<div id="admin-plan-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+<div id="admin-plan-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-card max-w-xl w-full rounded-3xl p-6 border border-purple-500/40 space-y-4 shadow-2xl pop-animate">
         <div class="flex items-center justify-between">
             <h3 id="admin-plan-modal-title" class="text-lg font-black text-white">Add Plan</h3>
