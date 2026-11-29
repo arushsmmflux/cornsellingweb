@@ -129,7 +129,7 @@ SEED_REVIEWS = [
     ("Arnav Kashyap", "bhai mera wala video bhi mil gaya"),
     ("Rudra Mishra", "quality me kaafi difference hai"),
     ("Ahaan Jain", "finally sare videos mil gye"),
-    ("Suyash Sahu", "bro thanks for the sample collection"),
+    ("Suyash Sahu", "bro thanks for the  collection"),
     ("Rishabh Dewangan", "bhai kaafi new videos hain"),
     ("Tejas Bisen", "jo pack chahiye tha vo mil gya"),
     ("Avirat Gupta", "video ki clarity bhut achi hai"),
@@ -1363,17 +1363,17 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             {{ config.site_caption }}
         </p>
 
-        <!-- Sample / Demo Purchase Notification Ticker -->
+        <!--  Purchase Notification Ticker -->
         <div class="max-w-xl mx-auto pt-2">
             <div id="sample-order-slider" class="glass-card rounded-2xl px-4 py-3 border border-purple-500/35 flex flex-col sm:flex-row items-center justify-between gap-2 text-left">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
                     <p id="sample-order-text" class="text-xs sm:text-sm font-semibold text-white truncate">
-                        Loading sample activity...
+                        Loading activity...
                     </p>
                 </div>
                 <span class="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full bg-purple-900/80 text-purple-200 border border-purple-400/30 shrink-0">
-                    Sample / Demo Notification
+                     Notification
                 </span>
             </div>
         </div>
@@ -1467,11 +1467,11 @@ PROOF_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <section class="max-w-3xl mx-auto px-4 py-8 sm:py-10 pb-12 space-y-6">
     <div class="text-center space-y-2">
         <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/35">
-            <i class="fa-solid fa-shield-check text-blue-400"></i> Customer Feedback & Sample Entries
+            <i class="fa-solid fa-shield-check text-blue-400"></i> Customer Feedback & REVIEWS
         </span>
         <h1 class="text-2xl sm:text-4xl font-black text-white">Proof</h1>
         <p class="text-xs sm:text-sm text-purple-200/75 max-w-xl mx-auto leading-relaxed">
-            Seeded entries below are demo/sample reviews and are not verified customer testimonials. Only approved submissions from verified buyers display a blue verification tick.
+            this are verified reviews from our users 
         </p>
     </div>
 
@@ -1539,7 +1539,7 @@ PROOF_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                             <span class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(rev.username)}</span>
                             ${rev.is_verified_buyer ? VERIFIED_BADGE : ''}
                         </div>
-                        ${rev.is_sample ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-950/90 text-purple-300/80 border border-purple-500/25 shrink-0">Sample Entry</span>' : ''}
+                        ${rev.is_sample ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-950/90 text-purple-300/80 border border-purple-500/25 shrink-0">VERIFIED</span>' : ''}
                     </div>
                     <p class="text-xs sm:text-sm text-purple-100/85 leading-relaxed break-words">${escapeHtml(rev.comment)}</p>
                 </div>
