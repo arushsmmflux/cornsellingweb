@@ -2,7 +2,7 @@ import os
 import re
 import random
 import requests
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import Flask, render_template_string, request, redirect, url_for, session, flash, send_from_directory, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -80,11 +80,163 @@ SAMPLE_NAMES = [
 
 SAMPLE_SHORTS_COUNTS = ["12.6K", "18.8K", "14.2K", "21.5K", "16.9K", "15.4K", "19.3K", "23.1K", "13.8K", "17.7K"]
 
+SEED_REVIEWS = [
+    ("Daksh Sahu", "itne din se search kr rha tha aur yaha mil gya"),
+    ("Yuvraj Thakur", "bhai video quality expected se bhi achi hai"),
+    ("Ritvik Chouhan", "saare videos ek hi pack me mil gye"),
+    ("Pranav Bisen", "new videos bhi hai bhai purane wale nahi"),
+    ("Aviraj Soni", "price kam aur quality achi mast combo"),
+    ("Devansh Rathore", "jo dusri jagah nahi mila vo yaha mil gya"),
+    ("Kartik Dube", "bhai finally mera search complete hua 😂"),
+    ("Tanishq Parmar", "video collection me kaafi new content hai"),
+    ("Rudransh Patel", "quality dekh ke sach me acha laga"),
+    ("Atharv Baghel", "itne time se dhund rha tha yr"),
+    ("Lakshya Jaiswal", "bhai pack me videos kaafi ache hain"),
+    ("Vedant Sahu", "cheap price me itna content milna acha hai"),
+    ("Anshuman Kashyap", "finally vo wala video mil gya"),
+    ("Shivansh Dewangan", "bhai videos ki clarity ekdum mast hai"),
+    ("Harshvardhan Sen", "jo videos chahiye the sab mil gye"),
+    ("Raghav Bhatia", "bhai quality aur resolution dono ache hain"),
+    ("Nakul Agrawal", "itne sare videos ek pack me wow"),
+    ("Aayush Chandel", "bro finally mil gaya after so long"),
+    ("Krishiv Sharma", "new collection dekh ke maza aa gaya"),
+    ("Sarthak Mishra", "bhai ye wala pack mere kaam ka nikla"),
+    ("Vihaan Yadav", "price bhi kam hai aur videos bhi ache"),
+    ("Akhil Nishad", "bhai search krna finally band hua 😂"),
+    ("Manan Jain", "video quality bhut clear hai"),
+    ("Rishit Verma", "jo chahiye tha vo mil gaya thanks"),
+    ("Ojas Tripathi", "bro new videos kaafi ache hain"),
+    ("Parth Soni", "bhai itne kam price me badhiya collection"),
+    ("Aarav Chaurasia", "finally ek jagah itne sare packs mile"),
+    ("Nirvaan Gupta", "videos ki quality sach me achi hai"),
+    ("Tushar Dhruw", "bhai pack me kaafi variety hai"),
+    ("Ronav Patel", "purane nahi new videos bhi hain"),
+    ("Advik Rathore", "jo dhund rha tha vo mil gya bhai"),
+    ("Samar Bafna", "price ke hisab se kaafi content hai"),
+    ("Divyansh Netam", "bhai video dekh ke acha laga"),
+    ("Abeer Khan", "finally meri search complete hui"),
+    ("Ritansh Sahu", "quality ekdum clear aur smooth hai"),
+    ("Moksh Agrawal", "bro pack me kaafi videos hain"),
+    ("Kushagra Jain", "bhai itna time waste karne ke baad mila"),
+    ("Tanmay Pandey", "new collection kaafi interesting hai"),
+    ("Aarvik Verma", "price dekh ke hi le liya tha 😂"),
+    ("Yashvardhan Singh", "bhai jo dusri jagah nahi mila vo yaha hai"),
+    ("Reyansh Soni", "video quality top hai"),
+    ("Adit Bansal", "kaafi time se isi pack ki talash thi"),
+    ("Pratyush Tiwari", "bhai videos mil gye thans"),
+    ("Samarth Patel", "new content aur achi quality dono"),
+    ("Naman Chouhan", "itne cheap me itna collection sahi hai"),
+    ("Arnav Kashyap", "bhai mera wala video bhi mil gaya"),
+    ("Rudra Mishra", "quality me kaafi difference hai"),
+    ("Ahaan Jain", "finally sare videos mil gye"),
+    ("Suyash Sahu", "bro thanks for the sample collection"),
+    ("Rishabh Dewangan", "bhai kaafi new videos hain"),
+    ("Tejas Bisen", "jo pack chahiye tha vo mil gya"),
+    ("Avirat Gupta", "video ki clarity bhut achi hai"),
+    ("Shreyansh Yadav", "price kaafi affordable hai bhai"),
+    ("Kanishk Mehta", "itna dhundne ke baad yaha mila"),
+    ("Dhruv Agrawal", "bhai collection me new videos add krte rehna"),
+    ("Eklavya Rathore", "videos ki quality mast hai"),
+    ("Rishank Patel", "finally ek pack me sab mil gya"),
+    ("Aariv Soni", "bro good quality and good collection"),
+    ("Prakhar Mishra", "bhai jo search kr rha tha vo mil gya"),
+    ("Vansh Thakur", "new videos dekh ke acha laga"),
+    ("Abeer Sharma", "price ke according kaafi sahi hai"),
+    ("Shivay Jain", "bhai video pack mast hai"),
+    ("Manvik Verma", "itne sare videos milenge socha nahi tha"),
+    ("Anay Bhatia", "quality aur collection dono badiya"),
+    ("Ronav Chandel", "bro finally mil gaya yrr"),
+    ("Shaan Gupta", "bhai kaafi time se ye wala dhund rha tha"),
+    ("Yug Sahu", "new content kaafi acha hai"),
+    ("Lakshit Patel", "video quality bilkul clear hai"),
+    ("Aarush Mishra", "bhai pack me expected se jyada videos hain"),
+    ("Kairav Jain", "itna cheap pack milna mushkil tha"),
+    ("Shashwat Dube", "finally search karna band 😂"),
+    ("Tavish Agrawal", "bhai sare videos mil gye"),
+    ("Aarohan Singh", "new collection kaafi badiya hai"),
+    ("Ritvik Soni", "video ki quality ekdum HD jaisi"),
+    ("Ivaan Sharma", "bro worth checking out"),
+    ("Samarjeet Patel", "bhai jo chahiye tha mil gaya"),
+    ("Aayansh Yadav", "quality dekh ke khush ho gya"),
+    ("Darshil Mehta", "itne kam price me kaafi videos"),
+    ("Kushal Bisen", "new packs kaafi ache hain"),
+    ("Pranit Jain", "bhai finally ek proper collection mila"),
+    ("Aarush Khandelwal", "videos kaafi latest hain"),
+    ("Viraj Thakur", "price aur content dono sahi"),
+    ("Nishant Sahu", "jo videos dhund rha tha mil gye"),
+    ("Siddharth Bafna", "bro quality is really good"),
+    ("Aariv Chouhan", "bhai video mil gaya thanks"),
+    ("Mihir Gupta", "new videos kaafi interesting hain"),
+    ("Shreyansh Sen", "itna bada pack expected nahi tha"),
+    ("Tanish Bhatia", "bhai quality me maza aa gaya"),
+    ("Adit Soni", "finally affordable pack mila"),
+    ("Raghav Netam", "videos ki variety achi hai"),
+    ("Vedant Kashyap", "bro saare videos ek sath mil gye"),
+    ("Aarush Parmar", "bhai new collection mast hai"),
+    ("Yatin Verma", "price kam hai content acha hai"),
+    ("Sarthak Rathore", "video quality dekh ke surprise hua"),
+    ("Krish Bisen", "bhai ye pack kaafi useful hai"),
+    ("Aarvik Jain", "jo chahiye tha finally mil gya"),
+    ("Dev Sahu", "bro videos are really good"),
+    ("Aarav Patel", "itne time baad mila ye collection"),
+    ("Rishit Chandel", "bhai videos kaafi new hain"),
+    ("Aadish Sharma", "quality ekdum clear hai"),
+    ("Kavin Agrawal", "cheap price me acha pack"),
+    ("Aarush Netam", "finally videos mil gye yr"),
+    ("Shlok Tiwari", "bhai collection me kaafi variety"),
+    ("Prayan Soni", "video pack kaafi acha hai"),
+    ("Nivaan Jain", "bro quality expected se better"),
+    ("Rishav Gupta", "itne din se search kar rha tha"),
+    ("Aarush Bafna", "bhai price bilkul sahi hai"),
+    ("Daksh Dewangan", "new videos milna acha laga"),
+    ("Yugansh Patel", "videos kaafi clear quality me hain"),
+    ("Aarav Bisen", "bro finally found it"),
+    ("Naitik Sahu", "bhai pack me sab mil gaya"),
+    ("Reyansh Mishra", "price aur quality kaafi achi"),
+    ("Kiaan Rathore", "videos kaafi ache hain bhai"),
+    ("Ritvik Baghel", "finally jo dhund rha tha mil gya"),
+    ("Aariv Mehta", "new collection dekh ke maza aa gaya"),
+    ("Samar Kashyap", "bhai itna cheap expected nahi tha"),
+    ("Aarush Dube", "quality kaafi high hai"),
+    ("Vivaan Chouhan", "bro saare videos mil gye"),
+    ("Arham Khan", "bhai pack ka collection acha hai"),
+    ("Tanish Soni", "video quality mast hai yr"),
+    ("Pratham Verma", "finally ek jagah mil gaya"),
+    ("Keshav Jain", "new videos ke sath acha pack"),
+    ("Aarush Thakur", "bhai kaafi time se isi ko dhund rha tha"),
+    ("Ritansh Gupta", "price ke according bahut acha"),
+    ("Suvansh Patel", "videos ki quality dekh ke acha laga"),
+    ("Aarav Bhatia", "bro new collection is nice"),
+    ("Nivrit Sahu", "bhai finally pack mil gya"),
+    ("Aarush Sen", "video quality kaafi clear aur achi"),
+    ("Shaurya Bisen", "itne sare videos ek hi jagah"),
+    ("Aayansh Jain", "price affordable aur collection acha"),
+    ("Ronav Mishra", "bhai ye pack meri search me tha"),
+    ("Ishvik Soni", "new videos kaafi sahi hain"),
+    ("Aarav Netam", "finally mil gaya jo chahiye tha"),
+    ("Kairav Patel", "quality aur quantity dono achi"),
+    ("Ritvik Rathore", "bro worth the price"),
+    ("Aarush Yadav", "bhai videos kaafi latest hain"),
+    ("Yashil Gupta", "itna search krne ke baad mila"),
+    ("Prayan Jain", "collection me kaafi achi variety"),
+    ("Devansh Bisen", "bhai videos ki clarity mast hai"),
+    ("Tavish Sahu", "new packs kaafi interesting hain"),
+    ("Aarav Dube", "finally affordable price me mila"),
+    ("Nakul Patel", "bro all videos in one pack"),
+    ("Suyash Rathore", "bhai jo dhund rha tha vo yahi tha"),
+    ("Aarush Baghel", "quality dekh ke maza aa gya"),
+    ("Yug Mehta", "new content kaafi acha hai"),
+    ("Rishit Jain", "bhai pack me kaafi sare videos"),
+    ("Ahaan Soni", "price ke hisab se mast collection"),
+    ("Lakshya Bisen", "finally search complete hua bhai"),
+    ("Pranav Rathore", "bhai new videos aur clear quality dono hain")
+]
+
 SEED_PLANS = [
     {
         "id": 1,
-        "title": "𝗜𝗡𝗦𝗧𝗚𝗥𝗔𝗠 𝗠𝗠𝗦 𝗔𝗟𝗟 😍🔥",
-        "price": 50,
+        "title": "Ultimate Masterclass Pack 1",
+        "price": 49,
         "videos_count": "50000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/Fb6S1mYg/course1.jpg",
@@ -102,8 +254,8 @@ SEED_PLANS = [
     },
     {
         "id": 2,
-        "title": "𝙈𝙊𝙈 𝘼𝙉𝘿 𝙎𝙊𝙉 😍🔥",
-        "price": 60,
+        "title": "Exclusive Video Bundle 2",
+        "price": 49,
         "videos_count": "45000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/ZRqKVvRQ/course2.jpg",
@@ -119,8 +271,8 @@ SEED_PLANS = [
     },
     {
         "id": 3,
-        "title": "𝘾𝙃𝙄!𝙇𝘿 𝙑𝙄𝘿!𝙀𝙊 ( 𝘾.𝙋) 🔥👀",
-        "price": 70,
+        "title": "Premium Creator Pack 3",
+        "price": 49,
         "videos_count": "70000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/21H7BGM2/course3.jpg",
@@ -138,7 +290,7 @@ SEED_PLANS = [
     },
     {
         "id": 4,
-        "title": "𝙍!@𝙋𝙀 𝙑𝙄𝘿𝙀𝙊𝙎 💦👀",
+        "title": "Pro Video Collection 4",
         "price": 69,
         "videos_count": "40000+",
         "validity": "180 days",
@@ -159,8 +311,8 @@ SEED_PLANS = [
     },
     {
         "id": 5,
-        "title": "𝘽𝘼𝘼𝙋 𝘽𝙀𝙏𝙄 🔥💦",
-        "price": 40,
+        "title": "Advanced Media Pack 5",
+        "price": 58,
         "videos_count": "30000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/5X0hc5dd/course5.jpg",
@@ -173,8 +325,8 @@ SEED_PLANS = [
     },
     {
         "id": 6,
-        "title": "𝘽𝙃𝘼𝘽𝙃𝙄 𝙑𝙄𝘿𝙀𝙊𝙎  💦👅",
-        "price": 45,
+        "title": "Starter Creators Pack 6",
+        "price": 39,
         "videos_count": "56000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/HLw36KQ4/course6.jpg",
@@ -191,8 +343,8 @@ SEED_PLANS = [
     },
     {
         "id": 7,
-        "title": "𝘽𝙃𝘼𝙄 𝘽𝙀𝙃𝘼𝙉 🔥🥵",
-        "price": 60,
+        "title": "Mega Creator Bundle 7",
+        "price": 49,
         "videos_count": "67000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/9kKCd6ZF/course7.jpg",
@@ -208,7 +360,7 @@ SEED_PLANS = [
     },
     {
         "id": 8,
-        "title": "𝙂𝙄𝙍𝙇𝙎 𝙒𝙄𝙏𝙃 𝘼𝙉!𝙈@𝙇🔥",
+        "title": "Elite Video Library 8",
         "price": 49,
         "videos_count": "18000+",
         "validity": "180 days",
@@ -222,7 +374,7 @@ SEED_PLANS = [
     },
     {
         "id": 9,
-        "title": "𝙈𝙄𝙓 𝙂𝙍𝙊𝙐𝙋 1LAKH 𝙑𝙄𝘿𝙀𝙊𝙎 🥵",
+        "title": "Super Viral Pack 9",
         "price": 69,
         "videos_count": "70000+",
         "validity": "180 days",
@@ -299,6 +451,17 @@ class DemoLike(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     __table_args__ = (db.UniqueConstraint('plan_id', 'user_uid', name='uq_plan_user_like'),)
 
+class Review(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_uid = db.Column(db.String(8), nullable=True, index=True)
+    username = db.Column(db.String(80), nullable=False)
+    comment = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), default='Pending', index=True)  # Pending, Approved, Rejected
+    is_sample = db.Column(db.Boolean, default=False)
+    is_verified_buyer = db.Column(db.Boolean, default=False)
+    order_index = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 class Analytics(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     total_visits = db.Column(db.Integer, default=0)
@@ -329,6 +492,21 @@ with app.app_context():
             ))
         elif not existing.demo_video_urls:
             existing.demo_video_urls = joined_demos
+
+    if Review.query.filter_by(is_sample=True).count() == 0:
+        base_time = datetime.utcnow() - timedelta(days=len(SEED_REVIEWS))
+        for idx, (uname, text) in enumerate(SEED_REVIEWS):
+            db.session.add(Review(
+                user_uid=None,
+                username=uname,
+                comment=text,
+                status='Approved',
+                is_sample=True,
+                is_verified_buyer=False,
+                order_index=idx + 1,
+                created_at=base_time + timedelta(minutes=idx * 10)
+            ))
+
     if not Analytics.query.first():
         db.session.add(Analytics(total_visits=1))
     db.session.commit()
@@ -344,7 +522,7 @@ def is_valid_upi_id(upi_str):
     return bool(re.match(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$', (upi_str or '').strip()))
 
 def is_valid_username(uname):
-    return bool(re.match(r'^[a-zA-Z0-9_]{3,24}$', (uname or '').strip()))
+    return bool(re.match(r'^[a-zA-Z0-9_ ]{3,32}$', (uname or '').strip()))
 
 def generate_unique_8digit_uid():
     for _ in range(100):
@@ -376,6 +554,14 @@ def get_or_create_user_profile():
         session['dockhive_uid'] = profile.uid
         session.permanent = True
     return profile
+
+def get_initials(name):
+    parts = [p for p in re.split(r'[\s_]+', (name or '').strip()) if p]
+    if not parts:
+        return "DH"
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
 
 def serialize_plan(plan):
     demo_list = [u.strip() for u in (plan.demo_video_urls or '').split(',') if u.strip()]
@@ -490,6 +676,35 @@ def toggle_short_like(plan_id):
     real_likes = DemoLike.query.filter_by(plan_id=plan.id).count()
     return jsonify({"liked": liked, "real_likes": real_likes})
 
+@app.route('/proof')
+def proof_page():
+    profile = get_or_create_user_profile()
+    cfg = get_config()
+    approved_reviews = (
+        Review.query.filter_by(status='Approved')
+        .order_by(Review.is_sample.asc(), Review.created_at.desc(), Review.order_index.asc(), Review.id.asc())
+        .all()
+    )
+    serialized_reviews = [
+        {
+            "id": r.id,
+            "username": r.username,
+            "initials": get_initials(r.username),
+            "comment": r.comment,
+            "is_sample": bool(r.is_sample),
+            "is_verified_buyer": bool(r.is_verified_buyer and not r.is_sample)
+        }
+        for r in approved_reviews
+    ]
+    return render_template_string(
+        PROOF_HTML,
+        config=cfg,
+        reviews=serialized_reviews,
+        total_count=len(serialized_reviews),
+        profile=profile,
+        active_nav='proof'
+    )
+
 @app.route('/profile')
 def profile_page():
     profile = get_or_create_user_profile()
@@ -498,6 +713,7 @@ def profile_page():
     approved_orders = [o for o in user_orders if o.status == 'Approved']
     total_purchased = len(user_orders)
     total_successful_payments = sum(o.amount for o in approved_orders)
+    user_reviews = Review.query.filter_by(user_uid=profile.uid).order_by(Review.created_at.desc()).all()
     avatar_url = f"https://api.dicebear.com/7.x/avataaars/svg?seed={profile.avatar_seed}"
     return render_template_string(
         PROFILE_HTML,
@@ -505,6 +721,7 @@ def profile_page():
         profile=profile,
         avatar_url=avatar_url,
         orders=user_orders,
+        user_reviews=user_reviews,
         total_purchased=total_purchased,
         total_successful_payments=total_successful_payments,
         active_nav='profile'
@@ -516,7 +733,7 @@ def update_username():
     data = request.get_json(silent=True) or {}
     new_name = (data.get('username') or '').strip()
     if not is_valid_username(new_name):
-        return jsonify({"ok": False, "error": "Username must be 3-24 characters (letters, numbers, or underscore)."}), 400
+        return jsonify({"ok": False, "error": "Username must be 3-32 characters (letters, numbers, spaces, or underscore)."}), 400
     if new_name.lower() == profile.display_name.lower():
         return jsonify({"ok": True, "username": profile.display_name})
     taken = UserProfile.query.filter(db.func.lower(UserProfile.display_name) == new_name.lower(), UserProfile.uid != profile.uid).first()
@@ -525,6 +742,57 @@ def update_username():
     profile.display_name = new_name
     db.session.commit()
     return jsonify({"ok": True, "username": profile.display_name})
+
+@app.route('/api/reviews/submit', methods=['POST'])
+def submit_review():
+    profile = get_or_create_user_profile()
+    data = request.get_json(silent=True) or {}
+    comment = (data.get('review_text') or data.get('comment') or '').strip()
+    uname = (data.get('username') or profile.display_name).strip()
+
+    if not uname:
+        uname = profile.display_name
+    if not comment or len(comment) < 3:
+        return jsonify({"ok": False, "error": "Please write a review of at least 3 characters."}), 400
+    if len(comment) > 600:
+        return jsonify({"ok": False, "error": "Review text must be 600 characters or fewer."}), 400
+
+    # Prevent duplicate/spam review submissions from the same user
+    duplicate = Review.query.filter(
+        Review.user_uid == profile.uid,
+        db.func.lower(Review.comment) == comment.lower(),
+        Review.status.in_(['Pending', 'Approved'])
+    ).first()
+    if duplicate:
+        return jsonify({"ok": False, "error": "You have already submitted this review."}), 409
+
+    recent_count = Review.query.filter(
+        Review.user_uid == profile.uid,
+        Review.created_at >= datetime.utcnow() - timedelta(minutes=10)
+    ).count()
+    if recent_count >= 5:
+        return jsonify({"ok": False, "error": "Too many reviews submitted recently. Please try again shortly."}), 429
+
+    has_approved_order = Order.query.filter_by(user_uid=profile.uid, status='Approved').first() is not None
+
+    new_review = Review(
+        user_uid=profile.uid,
+        username=uname,
+        comment=comment,
+        status='Pending',
+        is_sample=False,
+        is_verified_buyer=has_approved_order,
+        order_index=0
+    )
+    db.session.add(new_review)
+    db.session.commit()
+
+    return jsonify({
+        "ok": True,
+        "id": new_review.id,
+        "status": "Pending",
+        "message": "Review Submitted Successfully!"
+    }), 200
 
 @app.route('/payment/<int:plan_id>', methods=['GET', 'POST'])
 def payment_page(plan_id):
@@ -639,16 +907,66 @@ def admin_dashboard():
         return redirect(url_for('admin_login'))
     profile = get_or_create_user_profile()
     cfg = get_config()
+    review_filter = (request.args.get('review_tab') or 'Pending').strip()
+    if review_filter not in ['Pending', 'Approved', 'Rejected', 'All']:
+        review_filter = 'Pending'
+
     orders = Order.query.order_by(Order.created_at.desc()).all()
     plans = [serialize_plan(p) for p in Plan.query.order_by(Plan.order_index.asc(), Plan.id.asc()).all()]
+
+    pending_reviews_count = Review.query.filter_by(status='Pending').count()
+    approved_reviews_count = Review.query.filter_by(status='Approved').count()
+    rejected_reviews_count = Review.query.filter_by(status='Rejected').count()
+
+    if review_filter == 'All':
+        reviews_list = Review.query.order_by(Review.created_at.desc(), Review.id.desc()).limit(100).all()
+    else:
+        reviews_list = Review.query.filter_by(status=review_filter).order_by(Review.created_at.desc(), Review.id.desc()).limit(100).all()
+
     analytics = Analytics.query.first()
     stats = {
         'visits': analytics.total_visits if analytics else 0,
         'pending': sum(1 for o in orders if o.status == 'Pending'),
         'approved': sum(1 for o in orders if o.status == 'Approved'),
-        'revenue': sum(o.amount for o in orders if o.status == 'Approved')
+        'revenue': sum(o.amount for o in orders if o.status == 'Approved'),
+        'pending_reviews': pending_reviews_count,
+        'approved_reviews': approved_reviews_count,
+        'rejected_reviews': rejected_reviews_count
     }
-    return render_template_string(ADMIN_DASHBOARD_HTML, config=cfg, orders=orders, plans=plans, stats=stats, profile=profile, active_nav='home')
+    return render_template_string(
+        ADMIN_DASHBOARD_HTML,
+        config=cfg,
+        orders=orders,
+        plans=plans,
+        reviews=reviews_list,
+        review_filter=review_filter,
+        stats=stats,
+        profile=profile,
+        active_nav='home'
+    )
+
+@app.route('/admin/review/status/<int:review_id>/<status>')
+def admin_review_status(review_id, status):
+    if not session.get('admin_logged'):
+        return redirect(url_for('admin_login'))
+    review = Review.query.get_or_404(review_id)
+    if status in ['Pending', 'Approved', 'Rejected']:
+        review.status = status
+        if status == 'Approved' and not review.is_sample and review.user_uid:
+            review.is_verified_buyer = Order.query.filter_by(user_uid=review.user_uid, status='Approved').first() is not None
+        db.session.commit()
+        flash(f'Review #{review.id} marked as {status}.', 'success')
+    return redirect(url_for('admin_dashboard') + '#admin-reviews-section')
+
+@app.route('/admin/review/delete/<int:review_id>')
+def admin_review_delete(review_id):
+    if not session.get('admin_logged'):
+        return redirect(url_for('admin_login'))
+    review = Review.query.get_or_404(review_id)
+    db.session.delete(review)
+    db.session.commit()
+    flash('Review deleted successfully.', 'success')
+    return redirect(url_for('admin_dashboard') + '#admin-reviews-section')
 
 @app.route('/admin/upi/update', methods=['POST'])
 def admin_update_upi():
@@ -739,12 +1057,14 @@ def admin_order_status(order_id, status):
     order = Order.query.get_or_404(order_id)
     if status in ['Pending', 'Approved', 'Rejected']:
         order.status = status
+        if status == 'Approved' and order.user_uid:
+            Review.query.filter_by(user_uid=order.user_uid, is_sample=False).update({"is_verified_buyer": True})
         db.session.commit()
     return redirect(url_for('admin_dashboard') + '#admin-payments-section')
 
 # --- SHARED COMPONENTS & TEMPLATES ---
 VERIFIED_TICK_SVG = """
-<svg class="inline-block w-5 h-5 sm:w-6 sm:h-6 text-sky-400 shrink-0 align-middle" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified">
+<svg class="inline-block w-4 h-4 sm:w-5 sm:h-5 text-sky-400 shrink-0 align-middle" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified">
   <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.248 3.437 2.248 1.512 0 2.818-.914 3.439-2.248.416.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
 </svg>
 """
@@ -762,7 +1082,7 @@ BASE_HEAD = """
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         html, body { background-color: #060110; color: #f8fafc; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; touch-action: manipulation; }
-        .glass-card { background: linear-gradient(160deg, rgba(22, 7, 48, 0.94) 0%, rgba(10, 3, 24, 0.96) 100%); border: 1px solid rgba(139, 92, 246, 0.25); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
+        .glass-card { background: linear-gradient(160deg, rgba(22, 7, 48, 0.95) 0%, rgba(10, 3, 24, 0.97) 100%); border: 1px solid rgba(139, 92, 246, 0.25); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
 
         @keyframes continuousShine {
             0% { transform: translateX(-160%) rotate(25deg); }
@@ -814,33 +1134,45 @@ BASE_HEAD = """
             animation: drawCheck 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
         }
 
-        /* Sleek DockHive Bottom Navigation Bar */
-        .bottom-nav-wrap {
+        /* DockHive 5-Item Bottom Navigation Bar */
+        .dockhive-bottom-nav {
             padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, rgba(16, 4, 38, 0.94) 0%, rgba(7, 1, 18, 0.98) 100%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-top: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.75);
         }
-        .nav-item {
+        .dockhive-nav-link {
             position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 0.45rem 0.25rem;
-            border-radius: 1rem;
-            transition: color 0.15s ease, background-color 0.15s ease;
+            gap: 3px;
+            padding: 7px 2px;
+            border-radius: 14px;
+            color: rgba(226, 232, 240, 0.68);
+            transition: color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
         }
-        .nav-item-active {
-            background: linear-gradient(135deg, rgba(124, 58, 237, 0.26), rgba(37, 99, 235, 0.22));
+        .dockhive-nav-link:active { transform: scale(0.95); }
+        .dockhive-nav-link:hover { color: #ffffff; background: rgba(124, 58, 237, 0.12); }
+        .dockhive-nav-link.is-active {
             color: #ffffff;
-            box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35);
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.32) 0%, rgba(37, 99, 235, 0.28) 100%);
+            box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.45), 0 4px 14px rgba(79, 70, 229, 0.25);
         }
-        .nav-item-active::after {
+        .dockhive-nav-link.is-active::before {
             content: '';
             position: absolute;
-            top: 2px;
-            width: 18px;
-            height: 2.5px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #a855f7, #60a5fa);
+            top: 0;
+            width: 22px;
+            height: 3px;
+            border-radius: 0 0 999px 999px;
+            background: linear-gradient(90deg, #a855f7, #3b82f6);
+        }
+        .dockhive-nav-link.is-active i {
+            color: #c4b5fd;
         }
     </style>
 </head>
@@ -870,24 +1202,28 @@ BASE_HEAD = """
     </footer>
     {% endif %}
 
-    <!-- Fixed Bottom Navigation Bar -->
-    <nav aria-label="Bottom Navigation" class="bottom-nav-wrap fixed bottom-0 inset-x-0 z-40 border-t border-purple-500/25 bg-[#070113]/95 backdrop-blur-lg shadow-[0_-6px_24px_rgba(0,0,0,0.7)]">
-        <div class="max-w-xl mx-auto grid grid-cols-4 gap-1 px-2 pt-1">
-            <a href="/" class="nav-item {% if active_nav == 'home' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-house text-sm mb-0.5 {% if active_nav == 'home' %}text-purple-300{% endif %}"></i>
-                <span class="text-[10px] tracking-tight leading-none">Home</span>
+    <!-- DockHive 5-Item Fixed Bottom Navigation -->
+    <nav aria-label="Primary Bottom Navigation" class="dockhive-bottom-nav fixed bottom-0 inset-x-0 z-40">
+        <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1 px-2 pt-1">
+            <a href="/" class="dockhive-nav-link {% if active_nav == 'home' %}is-active font-extrabold{% else %}font-semibold{% endif %}">
+                <i class="fa-solid fa-house text-[14px] sm:text-[15px]"></i>
+                <span class="text-[10px] sm:text-[11px] leading-tight truncate max-w-full">Home</span>
             </a>
-            <a href="/plans" class="nav-item {% if active_nav == 'plans' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-layer-group text-sm mb-0.5 {% if active_nav == 'plans' %}text-blue-300{% endif %}"></i>
-                <span class="text-[10px] tracking-tight leading-none">All Plans</span>
+            <a href="/plans" class="dockhive-nav-link {% if active_nav == 'plans' %}is-active font-extrabold{% else %}font-semibold{% endif %}">
+                <i class="fa-solid fa-layer-group text-[14px] sm:text-[15px]"></i>
+                <span class="text-[10px] sm:text-[11px] leading-tight truncate max-w-full">All Plans</span>
             </a>
-            <a href="/shorts" class="nav-item {% if active_nav == 'shorts' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-clapperboard text-sm mb-0.5 {% if active_nav == 'shorts' %}text-purple-300{% endif %}"></i>
-                <span class="text-[10px] tracking-tight leading-none">Demo Shorts</span>
+            <a href="/shorts" class="dockhive-nav-link {% if active_nav == 'shorts' %}is-active font-extrabold{% else %}font-semibold{% endif %}">
+                <i class="fa-solid fa-clapperboard text-[14px] sm:text-[15px]"></i>
+                <span class="text-[10px] sm:text-[11px] leading-tight truncate max-w-full">Demo Shorts</span>
             </a>
-            <a href="/profile" class="nav-item {% if active_nav == 'profile' %}nav-item-active font-extrabold{% else %}text-purple-200/60 hover:text-white font-semibold{% endif %}">
-                <i class="fa-solid fa-user text-sm mb-0.5 {% if active_nav == 'profile' %}text-blue-300{% endif %}"></i>
-                <span class="text-[10px] tracking-tight leading-none">My Profile</span>
+            <a href="/proof" class="dockhive-nav-link {% if active_nav == 'proof' %}is-active font-extrabold{% else %}font-semibold{% endif %}">
+                <i class="fa-solid fa-shield-check text-[14px] sm:text-[15px]"></i>
+                <span class="text-[10px] sm:text-[11px] leading-tight truncate max-w-full">Proof</span>
+            </a>
+            <a href="/profile" class="dockhive-nav-link {% if active_nav == 'profile' %}is-active font-extrabold{% else %}font-semibold{% endif %}">
+                <i class="fa-solid fa-user text-[14px] sm:text-[15px]"></i>
+                <span class="text-[10px] sm:text-[11px] leading-tight truncate max-w-full">My Profile</span>
             </a>
         </div>
     </nav>
@@ -1125,6 +1461,108 @@ ALL_PLANS_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     </div>
 """ + PLAN_CARD_GRID + """
 </section>
+""")
+
+PROOF_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
+<section class="max-w-3xl mx-auto px-4 py-8 sm:py-10 pb-12 space-y-6">
+    <div class="text-center space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/35">
+            <i class="fa-solid fa-shield-check text-blue-400"></i> Customer Feedback & Sample Entries
+        </span>
+        <h1 class="text-2xl sm:text-4xl font-black text-white">Proof</h1>
+        <p class="text-xs sm:text-sm text-purple-200/75 max-w-xl mx-auto leading-relaxed">
+            Seeded entries below are demo/sample reviews and are not verified customer testimonials. Only approved submissions from verified buyers display a blue verification tick.
+        </p>
+    </div>
+
+    <div class="flex items-center justify-between text-xs text-purple-300/80 px-1">
+        <span>Showing <strong id="proof-shown-count" class="text-white">0</strong> of <strong class="text-white">{{ total_count }}</strong> entries</span>
+        <a href="/profile" class="text-purple-300 hover:text-white font-bold underline">Submit a Review</a>
+    </div>
+
+    <div id="proof-feed" class="space-y-3.5"></div>
+
+    <div id="proof-load-more-wrap" class="pt-2 text-center hidden">
+        <button type="button" id="proof-load-more-btn" onclick="renderNextReviewsBatch()" class="btn-bold px-6 py-3 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40">
+            Load More Reviews
+        </button>
+    </div>
+</section>
+
+<script>
+(function() {
+    const ALL_REVIEWS = {{ reviews | tojson | safe }};
+    const BATCH_SIZE = 25;
+    let renderedCount = 0;
+
+    const AVATAR_GRADIENTS = [
+        'from-purple-600 to-indigo-700',
+        'from-blue-600 to-purple-700',
+        'from-indigo-600 to-cyan-700',
+        'from-violet-600 to-fuchsia-700',
+        'from-sky-600 to-indigo-700'
+    ];
+
+    const VERIFIED_BADGE = `
+        <svg class="inline-block w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified Buyer">
+            <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.248 3.437 2.248 1.512 0 2.818-.914 3.439-2.248.416.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+        </svg>
+    `;
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+    }
+
+    window.renderNextReviewsBatch = function() {
+        const feed = document.getElementById('proof-feed');
+        const loadWrap = document.getElementById('proof-load-more-wrap');
+        const countEl = document.getElementById('proof-shown-count');
+        if (!feed) return;
+
+        const slice = ALL_REVIEWS.slice(renderedCount, renderedCount + BATCH_SIZE);
+        const fragment = document.createDocumentFragment();
+
+        slice.forEach((rev, idx) => {
+            const globalIdx = renderedCount + idx;
+            const grad = AVATAR_GRADIENTS[globalIdx % AVATAR_GRADIENTS.length];
+            const card = document.createElement('article');
+            card.className = 'glass-card rounded-2xl p-4 sm:p-5 border border-purple-500/25 flex items-start gap-3.5 sm:gap-4 pop-animate';
+            card.innerHTML = `
+                <div class="w-11 h-11 rounded-full bg-gradient-to-br ${grad} border border-purple-300/35 flex items-center justify-center text-white font-black text-xs sm:text-sm shrink-0 select-none shadow-md">
+                    ${escapeHtml(rev.initials)}
+                </div>
+                <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(rev.username)}</span>
+                            ${rev.is_verified_buyer ? VERIFIED_BADGE : ''}
+                        </div>
+                        ${rev.is_sample ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-950/90 text-purple-300/80 border border-purple-500/25 shrink-0">Sample Entry</span>' : ''}
+                    </div>
+                    <p class="text-xs sm:text-sm text-purple-100/85 leading-relaxed break-words">${escapeHtml(rev.comment)}</p>
+                </div>
+            `;
+            fragment.appendChild(card);
+        });
+
+        feed.appendChild(fragment);
+        renderedCount += slice.length;
+        if (countEl) countEl.textContent = renderedCount;
+
+        if (loadWrap) {
+            if (renderedCount < ALL_REVIEWS.length) {
+                loadWrap.classList.remove('hidden');
+            } else {
+                loadWrap.classList.add('hidden');
+            }
+        }
+    };
+
+    renderNextReviewsBatch();
+})();
+</script>
 """)
 
 DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
@@ -1753,9 +2191,14 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                 <p class="text-xs text-purple-200/70">Account Created: {{ profile.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
             </div>
         </div>
-        <button type="button" onclick="openUsernameModal()" class="btn-bold px-4 py-2.5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40 shrink-0">
-            Change Username
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+            <button type="button" onclick="openSubmitReviewModal()" class="btn-bold px-4 py-2.5 shiny-btn text-white text-xs sm:text-sm shadow-lg border border-purple-400/40">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Submit Review
+            </button>
+            <button type="button" onclick="openUsernameModal()" class="btn-bold px-4 py-2.5 bg-purple-900/80 hover:bg-purple-800 text-purple-100 text-xs sm:text-sm border border-purple-500/35">
+                Change Username
+            </button>
+        </div>
     </div>
 
     <!-- Summary Stats -->
@@ -1767,6 +2210,34 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
         <div class="glass-card rounded-2xl p-5 border border-purple-500/35">
             <span class="text-xs uppercase font-bold text-emerald-400">Total Successful Payments</span>
             <p class="text-2xl sm:text-3xl font-black text-white mt-1">₹{{ total_successful_payments }}</p>
+        </div>
+    </div>
+
+    <!-- My Submitted Reviews -->
+    <div class="glass-card rounded-3xl border border-purple-500/40 overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-purple-900/50 flex items-center justify-between gap-2">
+            <span class="font-black text-white text-base">My Submitted Reviews</span>
+            <button type="button" onclick="openSubmitReviewModal()" class="text-xs font-bold text-purple-300 hover:text-white underline">+ Submit Review</button>
+        </div>
+        <div class="divide-y divide-purple-900/30">
+            {% for rev in user_reviews %}
+            <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-sm text-white">{{ rev.username }}</span>
+                        <span class="text-[11px] text-purple-300/60">{{ rev.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-purple-100/85 break-words">{{ rev.comment }}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 self-start sm:self-center {% if rev.status == 'Approved' %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% elif rev.status == 'Rejected' %}bg-red-950 text-red-300 border border-red-500/30{% else %}bg-amber-950 text-amber-300 border border-amber-500/30{% endif %}">
+                    {{ rev.status }}
+                </span>
+            </div>
+            {% else %}
+            <div class="p-6 text-center text-xs sm:text-sm text-purple-300/60">
+                You haven't submitted any reviews yet. Click "Submit Review" above to share your feedback.
+            </div>
+            {% endfor %}
         </div>
     </div>
 
@@ -1808,6 +2279,52 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     </div>
 </section>
 
+<!-- Submit Review Modal -->
+<div id="submit-review-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-md w-full rounded-3xl p-6 border border-purple-500/45 space-y-4 shadow-2xl pop-animate">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-black text-white">Submit Review</h2>
+            <button type="button" onclick="closeSubmitReviewModal()" class="text-purple-300 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="submit-review-form" onsubmit="handleReviewSubmit(event)" class="space-y-3.5">
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Username</label>
+                <input type="text" id="review-username-input" value="{{ profile.display_name }}" readonly class="w-full px-4 py-2.5 rounded-xl bg-purple-950/90 border border-purple-500/25 text-purple-200 text-sm font-mono cursor-not-allowed">
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-purple-300 mb-1">Your Review *</label>
+                <textarea id="review-text-input" rows="4" required maxlength="600" placeholder="Share your honest experience with DockHive..." class="w-full px-4 py-3 rounded-xl bg-purple-950/70 border border-purple-500/35 text-white text-sm focus:outline-none focus:border-purple-400"></textarea>
+            </div>
+            <p id="review-submit-error" class="text-xs text-red-300 font-semibold hidden"></p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="submit" id="review-submit-btn" class="btn-bold flex-1 py-3 px-4 shiny-btn text-white text-xs sm:text-sm flex items-center justify-center gap-2">
+                    <span id="review-btn-spinner" class="hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                    <span id="review-btn-label">Submit Review</span>
+                </button>
+                <button type="button" onclick="closeSubmitReviewModal()" class="btn-bold py-3 px-4 bg-purple-950 text-purple-200 text-xs sm:text-sm">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Review Submitted Success Popup -->
+<div id="review-success-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-7 border border-emerald-500/45 text-center flex flex-col items-center gap-4 shadow-2xl pop-animate">
+        <div class="check-ring w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center">
+            <svg class="w-9 h-9 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path class="check-path" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </div>
+        <h3 class="text-xl font-black text-white">Review Submitted Successfully!</h3>
+        <p class="text-xs sm:text-sm text-purple-100/85 leading-relaxed">
+            Your review is saved as Pending and will appear publicly after admin approval.
+        </p>
+        <button type="button" onclick="window.location.reload()" class="btn-bold w-full py-3 px-5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm shadow-lg border border-emerald-400/40">
+            Done
+        </button>
+    </div>
+</div>
+
 <!-- Change Username Modal -->
 <div id="username-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-card max-w-sm w-full rounded-3xl p-6 border border-purple-500/45 space-y-4 shadow-2xl pop-animate">
@@ -1816,7 +2333,7 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
             <button type="button" onclick="closeUsernameModal()" class="text-purple-300 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="space-y-3">
-            <input type="text" id="new-username-input" value="{{ profile.display_name }}" maxlength="24" class="w-full px-4 py-3 rounded-xl bg-purple-950/70 border border-purple-500/35 text-white text-sm font-mono focus:outline-none focus:border-purple-400">
+            <input type="text" id="new-username-input" value="{{ profile.display_name }}" maxlength="32" class="w-full px-4 py-3 rounded-xl bg-purple-950/70 border border-purple-500/35 text-white text-sm font-mono focus:outline-none focus:border-purple-400">
             <p id="username-feedback" class="text-xs text-red-300 hidden"></p>
             <div class="flex gap-2.5 pt-1">
                 <button type="button" onclick="submitNewUsername()" class="btn-bold flex-1 py-3 px-4 shiny-btn text-white text-xs sm:text-sm">Save</button>
@@ -1827,6 +2344,74 @@ PROFILE_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 </div>
 
 <script>
+let isSubmittingReview = false;
+
+function openSubmitReviewModal() {
+    const currentDisplay = document.getElementById('profile-username-display').textContent.trim();
+    document.getElementById('review-username-input').value = currentDisplay;
+    document.getElementById('review-text-input').value = '';
+    const errEl = document.getElementById('review-submit-error');
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+    document.getElementById('submit-review-modal').classList.remove('hidden');
+}
+
+function closeSubmitReviewModal() {
+    document.getElementById('submit-review-modal').classList.add('hidden');
+}
+
+async function handleReviewSubmit(e) {
+    e.preventDefault();
+    if (isSubmittingReview) return;
+
+    const uname = (document.getElementById('review-username-input').value || '').trim();
+    const reviewText = (document.getElementById('review-text-input').value || '').trim();
+    const errEl = document.getElementById('review-submit-error');
+    const btn = document.getElementById('review-submit-btn');
+    const spinner = document.getElementById('review-btn-spinner');
+    const label = document.getElementById('review-btn-label');
+
+    errEl.classList.add('hidden');
+    if (reviewText.length < 3) {
+        errEl.textContent = 'Please enter at least 3 characters for your review.';
+        errEl.classList.remove('hidden');
+        return;
+    }
+
+    isSubmittingReview = true;
+    btn.disabled = true;
+    spinner.classList.remove('hidden');
+    label.textContent = 'Submitting...';
+
+    try {
+        const res = await fetch('/api/reviews/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: uname, review_text: reviewText })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+            isSubmittingReview = false;
+            btn.disabled = false;
+            spinner.classList.add('hidden');
+            label.textContent = 'Submit Review';
+            errEl.textContent = data.error || 'Could not submit review.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+
+        closeSubmitReviewModal();
+        document.getElementById('review-success-modal').classList.remove('hidden');
+    } catch (err) {
+        isSubmittingReview = false;
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+        label.textContent = 'Submit Review';
+        errEl.textContent = 'Network error while submitting review.';
+        errEl.classList.remove('hidden');
+    }
+}
+
 function openUsernameModal() {
     const fb = document.getElementById('username-feedback');
     fb.classList.add('hidden');
@@ -1893,17 +2478,17 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl sm:text-3xl font-black text-white">Admin Dashboard</h1>
-            <p class="text-purple-300/70 text-xs sm:text-sm">Review payment orders first or manage UPI, plans, and demo videos.</p>
+            <p class="text-purple-300/70 text-xs sm:text-sm">Review payment orders, moderate customer reviews, and manage UPI or plans.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <a href="/" class="btn-bold px-3.5 py-2 bg-purple-900/80 hover:bg-purple-800 text-white text-xs border border-purple-400/35">
+                ← Back to Website
+            </a>
             <a href="#admin-payments-section" class="btn-bold px-3.5 py-2 shiny-btn text-white text-xs shadow-md">
                 <i class="fa-solid fa-receipt mr-1"></i> Payments ({{ stats.pending }} Pending)
             </a>
-            <a href="#admin-upi-section" class="btn-bold px-3 py-2 bg-purple-900/70 hover:bg-purple-800 text-purple-100 text-xs border border-purple-500/30">
-                UPI ID
-            </a>
-            <a href="#admin-plans-section" class="btn-bold px-3 py-2 bg-purple-900/70 hover:bg-purple-800 text-purple-100 text-xs border border-purple-500/30">
-                Plans
+            <a href="#admin-reviews-section" class="btn-bold px-3.5 py-2 bg-indigo-900/80 hover:bg-indigo-800 text-white text-xs border border-indigo-400/35">
+                Reviews ({{ stats.pending_reviews }} Pending)
             </a>
             <a href="/admin/logout" class="btn-bold px-3 py-2 bg-red-950/80 hover:bg-red-900 text-red-200 text-xs border border-red-500/30">
                 Logout
@@ -1943,7 +2528,7 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
         </div>
     </div>
 
-    <!-- Payment Orders Table Placed Prominently for Fast Approval -->
+    <!-- Payment Orders Table -->
     <div id="admin-payments-section" class="glass-card rounded-2xl border border-purple-500/40 overflow-hidden shadow-2xl scroll-mt-20">
         <div class="p-4 sm:p-5 border-b border-purple-900/50 flex items-center justify-between gap-2">
             <span class="font-black text-white text-sm sm:text-base">Plan Payment Orders & UTR Submissions</span>
@@ -1998,6 +2583,69 @@ ADMIN_DASHBOARD_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', ""
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Review Management Section -->
+    <div id="admin-reviews-section" class="glass-card rounded-3xl p-5 sm:p-6 border border-purple-500/40 shadow-xl space-y-4 scroll-mt-20">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg sm:text-xl font-black text-white">Review Management</h2>
+                <p class="text-xs text-purple-300/75">Only approved reviews appear in the public Proof section.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <a href="/admin?review_tab=Pending#admin-reviews-section" class="px-3 py-1.5 rounded-xl text-xs font-bold {% if review_filter == 'Pending' %}bg-amber-600 text-white{% else %}bg-purple-950/70 text-purple-200 border border-purple-500/25{% endif %}">
+                    Pending ({{ stats.pending_reviews }})
+                </a>
+                <a href="/admin?review_tab=Approved#admin-reviews-section" class="px-3 py-1.5 rounded-xl text-xs font-bold {% if review_filter == 'Approved' %}bg-emerald-600 text-white{% else %}bg-purple-950/70 text-purple-200 border border-purple-500/25{% endif %}">
+                    Approved ({{ stats.approved_reviews }})
+                </a>
+                <a href="/admin?review_tab=Rejected#admin-reviews-section" class="px-3 py-1.5 rounded-xl text-xs font-bold {% if review_filter == 'Rejected' %}bg-red-600 text-white{% else %}bg-purple-950/70 text-purple-200 border border-purple-500/25{% endif %}">
+                    Rejected ({{ stats.rejected_reviews }})
+                </a>
+                <a href="/admin?review_tab=All#admin-reviews-section" class="px-3 py-1.5 rounded-xl text-xs font-bold {% if review_filter == 'All' %}bg-purple-600 text-white{% else %}bg-purple-950/70 text-purple-200 border border-purple-500/25{% endif %}">
+                    All
+                </a>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            {% for rev in reviews %}
+            <div class="p-4 rounded-2xl bg-purple-950/45 border border-purple-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-extrabold text-sm text-white">{{ rev.username }}</span>
+                        {% if rev.user_uid %}
+                        <span class="text-[11px] font-mono text-purple-300/80">UID: {{ rev.user_uid }}</span>
+                        {% endif %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full {% if rev.status == 'Approved' %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% elif rev.status == 'Rejected' %}bg-red-950 text-red-300 border border-red-500/30{% else %}bg-amber-950 text-amber-300 border border-amber-500/30{% endif %}">
+                            {{ rev.status }}
+                        </span>
+                        {% if rev.is_sample %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-900/70 text-purple-200">Sample</span>
+                        {% elif rev.is_verified_buyer %}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-500/30">Verified Buyer</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs sm:text-sm text-purple-100/90 break-words">{{ rev.comment }}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="/admin/review/status/{{ rev.id }}/Approved" class="btn-bold px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs">
+                        Approve
+                    </a>
+                    <a href="/admin/review/status/{{ rev.id }}/Rejected" class="btn-bold px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs">
+                        Reject
+                    </a>
+                    <a href="/admin/review/delete/{{ rev.id }}" onclick="return confirm('Delete this review permanently?');" class="btn-bold px-3 py-1.5 bg-red-950 hover:bg-red-900 text-red-200 text-xs border border-red-500/30">
+                        Delete
+                    </a>
+                </div>
+            </div>
+            {% else %}
+            <div class="p-6 text-center text-xs sm:text-sm text-purple-300/65">
+                No reviews found in the "{{ review_filter }}" filter.
+            </div>
+            {% endfor %}
         </div>
     </div>
 
