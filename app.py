@@ -83,8 +83,8 @@ SAMPLE_SHORTS_COUNTS = ["12.6K", "18.8K", "14.2K", "21.5K", "16.9K", "15.4K", "1
 SEED_PLANS = [
     {
         "id": 1,
-        "title": "Ultimate Masterclass Pack 1",
-        "price": 49,
+        "title": "𝗜𝗡𝗦𝗧𝗚𝗥𝗔𝗠 𝗠𝗠𝗦 𝗔𝗟𝗟 😍🔥",
+        "price": 50,
         "videos_count": "50000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/Fb6S1mYg/course1.jpg",
@@ -102,8 +102,8 @@ SEED_PLANS = [
     },
     {
         "id": 2,
-        "title": "Exclusive Video Bundle 2",
-        "price": 49,
+        "title": "𝙈𝙊𝙈 𝘼𝙉𝘿 𝙎𝙊𝙉 😍🔥",
+        "price": 60,
         "videos_count": "45000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/ZRqKVvRQ/course2.jpg",
@@ -119,8 +119,8 @@ SEED_PLANS = [
     },
     {
         "id": 3,
-        "title": "Premium Creator Pack 3",
-        "price": 49,
+        "title": "𝘾𝙃𝙄!𝙇𝘿 𝙑𝙄𝘿!𝙀𝙊 ( 𝘾.𝙋) 🔥👀",
+        "price": 70,
         "videos_count": "70000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/21H7BGM2/course3.jpg",
@@ -138,7 +138,7 @@ SEED_PLANS = [
     },
     {
         "id": 4,
-        "title": "Pro Video Collection 4",
+        "title": "𝙍!@𝙋𝙀 𝙑𝙄𝘿𝙀𝙊𝙎 💦👀",
         "price": 69,
         "videos_count": "40000+",
         "validity": "180 days",
@@ -159,8 +159,8 @@ SEED_PLANS = [
     },
     {
         "id": 5,
-        "title": "Advanced Media Pack 5",
-        "price": 58,
+        "title": "𝘽𝘼𝘼𝙋 𝘽𝙀𝙏𝙄 🔥💦",
+        "price": 40,
         "videos_count": "30000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/5X0hc5dd/course5.jpg",
@@ -173,8 +173,8 @@ SEED_PLANS = [
     },
     {
         "id": 6,
-        "title": "Starter Creators Pack 6",
-        "price": 39,
+        "title": "𝘽𝙃𝘼𝘽𝙃𝙄 𝙑𝙄𝘿𝙀𝙊𝙎  💦👅",
+        "price": 45,
         "videos_count": "56000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/HLw36KQ4/course6.jpg",
@@ -191,8 +191,8 @@ SEED_PLANS = [
     },
     {
         "id": 7,
-        "title": "Mega Creator Bundle 7",
-        "price": 49,
+        "title": "𝘽𝙃𝘼𝙄 𝘽𝙀𝙃𝘼𝙉 🔥🥵",
+        "price": 60,
         "videos_count": "67000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/9kKCd6ZF/course7.jpg",
@@ -208,7 +208,7 @@ SEED_PLANS = [
     },
     {
         "id": 8,
-        "title": "Elite Video Library 8",
+        "title": "𝙂𝙄𝙍𝙇𝙎 𝙒𝙄𝙏𝙃 𝘼𝙉!𝙈@𝙇🔥",
         "price": 49,
         "videos_count": "18000+",
         "validity": "180 days",
@@ -222,7 +222,7 @@ SEED_PLANS = [
     },
     {
         "id": 9,
-        "title": "Super Viral Pack 9",
+        "title": "𝙈𝙄𝙓 𝙂𝙍𝙊𝙐𝙋 1LAKH 𝙑𝙄𝘿𝙀𝙊𝙎 🥵",
         "price": 69,
         "videos_count": "70000+",
         "validity": "180 days",
