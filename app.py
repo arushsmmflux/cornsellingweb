@@ -27,8 +27,8 @@ DEFAULT_CONFIG = {
     'upi_id': 'haaland78@axl',
     'upi_name': 'PREMIUM VIDEO WALA ',
     'telegram_support': 'https://t.me/NexusSupportBot',
-    'telegram_bot_token': '',
-    'telegram_chat_id': '',
+    'telegram_bot_token': '8764864149:AAFPZUzpp1RmEPinzkiyzMJTGdtXVSJZRtU',
+    'telegram_chat_id': '8573639324',
     'payment_instructions': '1. Pay via BHIM or Scan QR directly to the UPI ID\n2. Copy the 12-digit UTR/Ref Number after completing payment\n3. Upload payment screenshot and UTR below for instant verification'
 }
 
