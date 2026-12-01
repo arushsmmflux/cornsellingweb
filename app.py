@@ -24,7 +24,7 @@ db = SQLAlchemy(app)
 DEFAULT_CONFIG = {
     'site_name': '𝙑𝙄𝙋 𝙇𝙀𝘼𝙆𝙎 𝙃𝙐𝘽 ❤️',
     'site_caption': 'BUY PREMIUM AND HIGH QUALITY PORN VIDEOS IN CHEAP ',
-    'upi_id': 'nexuspayments@oksbi',
+    'upi_id': 'haaland78@axl',
     'upi_name': 'PREMIUM VIDEO WALA ',
     'telegram_support': 'https://t.me/NexusSupportBot',
     'telegram_bot_token': '',
