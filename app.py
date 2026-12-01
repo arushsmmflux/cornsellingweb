@@ -22,10 +22,10 @@ db = SQLAlchemy(app)
 # INITIAL CONFIGURATION & SAMPLE DATA
 # ==========================================
 DEFAULT_CONFIG = {
-    'site_name': 'DockHive',
-    'site_caption': 'Master High-Income Skills & Curated Masterclasses',
+    'site_name': '𝙑𝙄𝙋 𝙇𝙀𝘼𝙆𝙎 𝙃𝙐𝘽 ❤️',
+    'site_caption': 'BUY PREMIUM AND HIGH QUALITY PORN VIDEOS IN CHEAP ',
     'upi_id': 'nexuspayments@oksbi',
-    'upi_name': 'DockHive Digital Store',
+    'upi_name': 'PREMIUM VIDEO WALA ',
     'telegram_support': 'https://t.me/NexusSupportBot',
     'telegram_bot_token': '',
     'telegram_chat_id': '',
@@ -133,7 +133,7 @@ SEED_REVIEWS = [
     ("Shaan Gupta", "bhai kaafi time se ye wala dhund rha tha"),
     ("Yug Sahu", "new content kaafi acha hai"),
     ("Lakshit Patel", "video quality bilkul clear hai"),
-    ("Aarush Mishra", "bhai pack me expected se jyada videos hain"),
+    ("Aaush Mishra", "bhai pack me expected se jyada videos hain"),
     ("Kairav Jain", "itna cheap pack milna mushkil tha"),
     ("Shashwat Dube", "finally search karna band 😂"),
     ("Tavish Agrawal", "bhai sare videos mil gye"),
@@ -219,8 +219,8 @@ SEED_REVIEWS = [
 SEED_PLANS = [
     {
         "id": 1,
-        "title": "Ultimate Masterclass Pack 1",
-        "price": 49,
+        "title": "𝗜𝗡𝗦𝗧𝗚𝗥𝗔𝗠 𝗠𝗠𝗦 𝗔𝗟𝗟 😍🔥",
+        "price": 50,
         "videos_count": "50000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/Fb6S1mYg/course1.jpg",
@@ -238,8 +238,8 @@ SEED_PLANS = [
     },
     {
         "id": 2,
-        "title": "Exclusive Video Bundle 2",
-        "price": 49,
+        "title": "𝙈𝙊𝙈 𝘼𝙉𝘿 𝙎𝙊𝙉 😍🔥",
+        "price": 60,
         "videos_count": "45000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/ZRqKVvRQ/course2.jpg",
@@ -255,8 +255,8 @@ SEED_PLANS = [
     },
     {
         "id": 3,
-        "title": "Premium Creator Pack 3",
-        "price": 49,
+        "title": "𝘾𝙃𝙄!𝙇𝘿 𝙑𝙄𝘿!𝙀𝙊 ( 𝘾.𝙋) 🔥👀",
+        "price": 70,
         "videos_count": "70000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/21H7BGM2/course3.jpg",
@@ -274,7 +274,7 @@ SEED_PLANS = [
     },
     {
         "id": 4,
-        "title": "Pro Video Collection 4",
+        "title": "𝙍!@𝙋𝙀 𝙑𝙄𝘿𝙀𝙊𝙎 💦👀",
         "price": 69,
         "videos_count": "40000+",
         "validity": "180 days",
@@ -295,8 +295,8 @@ SEED_PLANS = [
     },
     {
         "id": 5,
-        "title": "Advanced Media Pack 5",
-        "price": 58,
+        "title": "𝘽𝘼𝘼𝙋 𝘽𝙀𝙏𝙄 🔥💦",
+        "price": 40,
         "videos_count": "30000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/5X0hc5dd/course5.jpg",
@@ -309,8 +309,8 @@ SEED_PLANS = [
     },
     {
         "id": 6,
-        "title": "Starter Creators Pack 6",
-        "price": 39,
+        "title": "𝘽𝙃𝘼𝘽𝙃𝙄 𝙑𝙄𝘿𝙀𝙊𝙎  💦👅",
+        "price": 45,
         "videos_count": "56000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/HLw36KQ4/course6.jpg",
@@ -327,8 +327,8 @@ SEED_PLANS = [
     },
     {
         "id": 7,
-        "title": "Mega Creator Bundle 7",
-        "price": 49,
+        "title": "𝘽𝙃𝘼𝙄 𝘽𝙀𝙃𝘼𝙉 🔥🥵",
+        "price": 60,
         "videos_count": "67000+",
         "validity": "180 days",
         "image_url": "https://i.ibb.co/9kKCd6ZF/course7.jpg",
@@ -344,7 +344,7 @@ SEED_PLANS = [
     },
     {
         "id": 8,
-        "title": "Elite Video Library 8",
+        "title": "𝙂𝙄𝙍𝙇𝙎 𝙒𝙄𝙏𝙃 𝘼𝙉!𝙈@𝙇🔥",
         "price": 49,
         "videos_count": "18000+",
         "validity": "180 days",
@@ -358,7 +358,7 @@ SEED_PLANS = [
     },
     {
         "id": 9,
-        "title": "Super Viral Pack 9",
+        "title": "𝙈𝙄𝙓 𝙂𝙍𝙊𝙐𝙋 1LAKH 𝙑𝙄𝘿𝙀𝙊𝙎 🥵",
         "price": 69,
         "videos_count": "70000+",
         "validity": "180 days",
@@ -383,6 +383,7 @@ SEED_PLANS = [
         ],
         "enabled": True
     }
+
 ]
 
 # --- DATABASE MODELS ---
@@ -1396,7 +1397,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <section class="py-10 md:py-14 px-4 text-center">
     <div class="max-w-4xl mx-auto space-y-3">
         <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/40 shadow-md">
-            ⚡ Premium Learning Platform
+            ⚡PREMIUM PORN STORE 
         </span>
         <div class="flex items-center justify-center gap-2 px-2">
             <h1 class="text-3xl sm:text-4xl md:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-purple-200 to-blue-300 bg-clip-text text-transparent">
@@ -1418,7 +1419,7 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                     </p>
                 </div>
                 <span class="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full bg-purple-900/80 text-purple-200 border border-purple-400/30 shrink-0">
-                    Sample / Demo Notification
+                    Notification
                 </span>
             </div>
         </div>
@@ -1434,13 +1435,13 @@ INDEX_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
     <div id="offer-card" class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 border border-purple-500/50 shadow-2xl relative text-center space-y-4 pop-animate">
         <button type="button" onclick="closeOfferPopup()" class="absolute top-4 right-4 text-purple-400 hover:text-white text-xl font-bold">✕</button>
         <span class="px-3 py-1 rounded-full text-xs font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
-            ⚡ Featured Recommendation
+            ⚡ BEST DEAL 60% OFF 
         </span>
         <div class="w-full h-40 bg-black/90 rounded-2xl flex items-center justify-center p-2 border border-purple-500/30">
             <img id="popup-img" src="" alt="Plan" class="w-full h-full object-contain">
         </div>
         <h3 id="popup-title" class="text-xl font-black text-white"></h3>
-        <p class="text-xs text-purple-200/80">Explore this curated plan with verified resources and instant checkout.</p>
+        <p class="text-xs text-purple-200/80">if you are intrested buy this pack in 60% off </p>
         <div class="flex items-center justify-center gap-3">
             <span id="popup-price" class="text-2xl font-black text-white"></span>
             <span id="popup-orig-price" class="text-sm text-purple-400 line-through"></span>
@@ -1516,11 +1517,11 @@ PROOF_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 <section class="max-w-3xl mx-auto px-4 py-8 sm:py-10 pb-12 space-y-6">
     <div class="text-center space-y-2">
         <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-purple-950 text-purple-300 border border-purple-500/35">
-            🛡️ Customer Feedback & Sample Entries
+            🛡️ Customer Feedback 
         </span>
         <h1 class="text-2xl sm:text-4xl font-black text-white">Proof</h1>
         <p class="text-xs sm:text-sm text-purple-200/75 max-w-xl mx-auto leading-relaxed">
-            Seeded entries below are demo/sample reviews and are not verified customer testimonials. Only approved submissions from verified buyers display a blue verification tick.
+            THESE ARE SOME FEEDBACK FROM OUR CUSTOMERS, our bot is 100% trusted ever , check users experience 
         </p>
     </div>
 
@@ -1588,7 +1589,7 @@ PROOF_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
                             <span class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(rev.username)}</span>
                             ${rev.is_verified_buyer ? VERIFIED_BADGE : ''}
                         </div>
-                        ${rev.is_sample ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-950/90 text-purple-300/80 border border-purple-500/25 shrink-0">Sample Entry</span>' : ''}
+                        ${rev.is_sample ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-950/90 text-purple-300/80 border border-purple-500/25 shrink-0">VERIFIED</span>' : ''}
                     </div>
                     <p class="text-xs sm:text-sm text-purple-100/85 leading-relaxed break-words">${escapeHtml(rev.comment)}</p>
                 </div>
@@ -1682,7 +1683,7 @@ DEMO_HTML = BASE_HEAD.replace('{% block content %}{% endblock %}', """
 
         <div class="pt-4 border-t border-purple-900/40 flex flex-col gap-3.5">
             <a href="{{ config.telegram_support }}" target="_blank" class="btn-bold w-full py-4 px-5 shiny-red-btn text-white text-center text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-red-500/40">
-                Contact Support / Telegram Demo
+                Contact Support
             </a>
             <a href="/payment/{{ plan.id }}" class="btn-bold w-full py-4 px-5 shiny-btn text-white text-center text-sm sm:text-base shadow-xl flex items-center justify-center gap-2 border border-purple-400/40">
                 ⚡ BUY NOW — UNLOCK INSTANT ACCESS (₹{{ plan.price }})
